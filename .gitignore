@@ -1,0 +1,46 @@
+﻿# Flutter/Dart
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+build/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Flutter
+.flutter-plugins
+.flutter-plugins-dependencies
+.flutter-plugins-dependencies
+
+# Platform-specific
+android/.gradle/
+android/local.properties
+android/key.properties
+android/app/debug/
+android/app/profile/
+android/app/release/
+
+ios/Pods/
+ios/.symlinks/
+ios/Flutter/ephemeral/
+ios/Flutter/Generated.xcconfig
+ios/Flutter/Flutter.podspec
+
+macos/Pods/
+macos/Flutter/ephemeral/
+
+linux/flutter/ephemeral/
+
+windows/flutter/ephemeral/
+
+# Misc
+*.log
+.DS_Store
+Thumbs.db
+
+# Generated code (keep if you want to commit Drift codegen)
+# Uncomment if you want to ignore generated Drift files
+# **/*.g.dart

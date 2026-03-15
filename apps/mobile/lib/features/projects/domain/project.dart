@@ -1,0 +1,43 @@
+﻿class Project {
+  final String id;
+  final String name;
+  final String? location;
+  final String? client;
+  final String? structureType;
+  final String units;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  const Project({
+    required this.id,
+    required this.name,
+    required this.location,
+    required this.client,
+    required this.structureType,
+    required this.units,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  Project copyWith({
+    String? id,
+    String? name,
+    String? location,
+    String? client,
+    String? structureType,
+    String? units,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) {
+    return Project(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      location: location ?? this.location,
+      client: client ?? this.client,
+      structureType: structureType ?? this.structureType,
+      units: units ?? this.units,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+}
