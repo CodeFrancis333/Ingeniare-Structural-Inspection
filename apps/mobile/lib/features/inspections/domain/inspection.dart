@@ -14,4 +14,15 @@
     required this.notes,
     required this.photoPath,
   });
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'element_id': elementId,
+      'condition': condition,
+      'severity': severity,
+      'notes': notes,
+      'photo_path': photoPath,
+    };
+  }
 }

@@ -1,4 +1,5 @@
 ﻿import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../elements/domain/element.dart' as model;
@@ -8,10 +9,12 @@ import '../../grids/presentation/grids_provider.dart';
 import '../../levels/presentation/active_level_provider.dart';
 import '../../nodes/domain/node.dart';
 import '../../nodes/presentation/nodes_provider.dart';
+import '../../sections/presentation/sections_provider.dart';
 import '../../../core/providers.dart';
 import '../domain/commands.dart';
 import '../domain/tool_mode.dart';
 import 'history_provider.dart';
+import 'element_filter_provider.dart';
 import 'selection_provider.dart';
 import 'snap_provider.dart';
 import 'tool_mode_provider.dart';
@@ -28,6 +31,7 @@ class CanvasViewport extends ConsumerStatefulWidget {
 class _CanvasViewportState extends ConsumerState<CanvasViewport> {
   late final TransformationController _controller;
   String? _pendingBeamStartId;
+  String? _pendingWallStartId;
   String? _draggingNodeId;
   Node? _dragStartNode;
 
@@ -41,6 +45,14 @@ class _CanvasViewportState extends ConsumerState<CanvasViewport> {
   void dispose() {
     _controller.dispose();
     super.dispose();
+  }
+
+  bool _isMultiSelectModifierPressed() {
+    final keys = HardwareKeyboard.instance.logicalKeysPressed;
+    return keys.contains(LogicalKeyboardKey.shiftLeft) ||
+        keys.contains(LogicalKeyboardKey.shiftRight) ||
+        keys.contains(LogicalKeyboardKey.controlLeft) ||
+        keys.contains(LogicalKeyboardKey.controlRight);
   }
 
   Future<void> _handleTap(
@@ -77,7 +89,7 @@ class _CanvasViewportState extends ConsumerState<CanvasViewport> {
       if (_pendingBeamStartId == null) {
         setState(() => _pendingBeamStartId = nearest.id);
       } else if (_pendingBeamStartId != nearest.id) {
-        final nextTag = 'B${elements.length + 1}';
+        final nextTag = 'B${elements.where((e) => e.type == model.ElementType.beam).length + 1}';
         final element = model.Element(
           id: DateTime.now().microsecondsSinceEpoch.toString(),
           levelId: levelId,
@@ -88,22 +100,108 @@ class _CanvasViewportState extends ConsumerState<CanvasViewport> {
           remarks: null,
           section: null,
           material: null,
+          width: null,
+          height: null,
+          thickness: null,
         );
-        await history.execute(AddBeamCommand(ref.read(elementRepositoryProvider), widget.projectId, element));
+        await history.execute(AddElementCommand(ref.read(elementRepositoryProvider), widget.projectId, element));
+        setState(() => _pendingBeamStartId = null);
+      } else {
         setState(() => _pendingBeamStartId = null);
       }
       return;
     }
 
+    if (tool == ToolMode.wall) {
+      final snapEnabled = ref.read(snapEnabledProvider);
+      final intersection = snapEnabled ? _snapToGridIntersection(scenePoint, lines, threshold: 14) : scenePoint;
+      final nearest = _nearestNode(intersection, nodes, threshold: 18);
+      final startNode = nearest ??
+          Node(
+            id: DateTime.now().microsecondsSinceEpoch.toString(),
+            levelId: levelId,
+            x: intersection.dx,
+            y: intersection.dy,
+          );
+      if (nearest == null) {
+        await history.execute(AddNodeCommand(ref.read(nodeRepositoryProvider), widget.projectId, startNode));
+      }
+
+      if (_pendingWallStartId == null) {
+        setState(() => _pendingWallStartId = startNode.id);
+      } else if (_pendingWallStartId != startNode.id) {
+        final nextTag = 'W${elements.where((e) => e.type == model.ElementType.wall).length + 1}';
+        final element = model.Element(
+          id: DateTime.now().microsecondsSinceEpoch.toString(),
+          levelId: levelId,
+          type: model.ElementType.wall,
+          startNodeId: _pendingWallStartId!,
+          endNodeId: startNode.id,
+          tag: nextTag,
+          remarks: null,
+          section: null,
+          material: null,
+          width: null,
+          height: null,
+          thickness: null,
+        );
+        await history.execute(AddElementCommand(ref.read(elementRepositoryProvider), widget.projectId, element));
+        setState(() => _pendingWallStartId = null);
+      } else {
+        setState(() => _pendingWallStartId = null);
+      }
+      return;
+    }
+
+    if (tool == ToolMode.column) {
+      final nearest = _nearestNode(scenePoint, nodes, threshold: 18);
+      final snapEnabled = ref.read(snapEnabledProvider);
+      final target = snapEnabled ? _snapToGrid(scenePoint, lines, threshold: 14) : scenePoint;
+      final node = nearest ??
+          Node(
+            id: DateTime.now().microsecondsSinceEpoch.toString(),
+            levelId: levelId,
+            x: target.dx,
+            y: target.dy,
+          );
+      if (nearest == null) {
+        await history.execute(AddNodeCommand(ref.read(nodeRepositoryProvider), widget.projectId, node));
+      }
+
+      final nextTag = 'C${elements.where((e) => e.type == model.ElementType.column).length + 1}';
+      final column = model.Element(
+        id: DateTime.now().microsecondsSinceEpoch.toString(),
+        levelId: levelId,
+        type: model.ElementType.column,
+        startNodeId: node.id,
+        endNodeId: node.id,
+        tag: nextTag,
+        remarks: null,
+        section: null,
+        material: null,
+        width: null,
+        height: null,
+        thickness: null,
+      );
+      await history.execute(AddElementCommand(ref.read(elementRepositoryProvider), widget.projectId, column));
+      return;
+    }
+
     if (tool == ToolMode.select) {
+      final filter = ref.read(elementFilterProvider);
+      final candidates = elements.where((e) => filter.contains(e.type)).toList();
+      final hitElement = _nearestElement(scenePoint, candidates, nodes, threshold: 10);
+      if (hitElement != null) {
+        if (_isMultiSelectModifierPressed()) {
+          ref.read(selectionProvider.notifier).toggleElement(hitElement.id);
+        } else {
+          ref.read(selectionProvider.notifier).selectElement(hitElement.id);
+        }
+        return;
+      }
       final hitNode = _nearestNode(scenePoint, nodes, threshold: 16);
       if (hitNode != null) {
         ref.read(selectionProvider.notifier).selectNode(hitNode.id);
-        return;
-      }
-      final hitElement = _nearestElement(scenePoint, elements, nodes, threshold: 10);
-      if (hitElement != null) {
-        ref.read(selectionProvider.notifier).selectElement(hitElement.id);
         return;
       }
       ref.read(selectionProvider.notifier).clear();
@@ -193,10 +291,18 @@ class _CanvasViewportState extends ConsumerState<CanvasViewport> {
     double bestDist = double.infinity;
 
     for (final element in elements) {
-      if (element.type != model.ElementType.beam) continue;
       final a = nodeMap[element.startNodeId];
       final b = nodeMap[element.endNodeId];
-      if (a == null || b == null) continue;
+      if (a == null) continue;
+      if (element.type == model.ElementType.column) {
+        final dist = (a - point).distance;
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = element;
+        }
+        continue;
+      }
+      if (b == null) continue;
       final dist = _distancePointToSegment(point, a, b);
       if (dist < bestDist) {
         bestDist = dist;
@@ -281,6 +387,49 @@ class _CanvasViewportState extends ConsumerState<CanvasViewport> {
     return Offset(snapX, snapY);
   }
 
+  Offset _snapToGridIntersection(Offset point, List<GridLine> lines, {required double threshold}) {
+    final center = const Offset(1000, 1000);
+
+    final verticals = <double>[];
+    final horizontals = <double>[];
+
+    for (final line in lines) {
+      final offset = line.position * GridPainter.unitScale;
+      if (line.axisType == GridAxisType.vertical) {
+        verticals.add(center.dx + offset);
+      } else {
+        horizontals.add(center.dy - offset);
+      }
+    }
+
+    double? snapX;
+    double? snapY;
+    double bestX = double.infinity;
+    double bestY = double.infinity;
+
+    for (final x in verticals) {
+      final dist = (point.dx - x).abs();
+      if (dist < bestX) {
+        bestX = dist;
+        snapX = x;
+      }
+    }
+
+    for (final y in horizontals) {
+      final dist = (point.dy - y).abs();
+      if (dist < bestY) {
+        bestY = dist;
+        snapY = y;
+      }
+    }
+
+    if (snapX != null && snapY != null && bestX <= threshold && bestY <= threshold) {
+      return Offset(snapX, snapY);
+    }
+
+    return point;
+  }
+
   @override
   Widget build(BuildContext context) {
     final activeLevelId = ref.watch(activeLevelIdProvider(widget.projectId));
@@ -292,7 +441,9 @@ class _CanvasViewportState extends ConsumerState<CanvasViewport> {
     final gridLinesAsync = ref.watch(gridLinesProvider(widget.projectId));
     final nodesAsync = ref.watch(nodesProvider(NodeQuery(projectId: widget.projectId, levelId: activeLevelId)));
     final elementsAsync = ref.watch(elementsProvider(ElementQuery(projectId: widget.projectId, levelId: activeLevelId)));
+    final sectionsAsync = ref.watch(sectionsProvider(widget.projectId));
     final selection = ref.watch(selectionProvider);
+    final filter = ref.watch(elementFilterProvider);
 
     return gridLinesAsync.when(
       data: (lines) {
@@ -300,106 +451,126 @@ class _CanvasViewportState extends ConsumerState<CanvasViewport> {
           data: (nodes) {
             return elementsAsync.when(
               data: (elements) {
-                return GestureDetector(
-                  onTapDown: (details) => _handleTap(details, lines, nodes, elements, activeLevelId),
-                  onPanStart: (details) => _handlePanStart(details, nodes, activeLevelId),
-                  onPanUpdate: (details) => _handlePanUpdate(details, lines, nodes, activeLevelId),
-                  onPanEnd: (details) => _handlePanEnd(details, nodes),
-                  onSecondaryTapDown: (details) async {
-                    if (selection.elementId == null) return;
-                    final result = await showMenu<String>(
-                      context: context,
-                      position: RelativeRect.fromLTRB(
-                        details.globalPosition.dx,
-                        details.globalPosition.dy,
-                        details.globalPosition.dx,
-                        details.globalPosition.dy,
-                      ),
-                      items: const [
-                        PopupMenuItem(value: 'delete', child: Text('Delete Beam')),
-                      ],
-                    );
-                    if (result == 'delete') {
-                      final target = elements.firstWhere(
-                        (e) => e.id == selection.elementId,
-                        orElse: () => const model.Element(
-                          id: '',
-                          levelId: '',
-                          type: model.ElementType.beam,
-                          startNodeId: '',
-                          endNodeId: '',
-                          tag: null,
-                          remarks: null,
-                          section: null,
-                          material: null,
+                return sectionsAsync.when(
+                  data: (sections) {
+                    final sectionMap = {for (final s in sections) s.id: s.name};
+                    return GestureDetector(
+                      onTapDown: (details) => _handleTap(details, lines, nodes, elements, activeLevelId),
+                      onPanStart: (details) => _handlePanStart(details, nodes, activeLevelId),
+                      onPanUpdate: (details) => _handlePanUpdate(details, lines, nodes, activeLevelId),
+                      onPanEnd: (details) => _handlePanEnd(details, nodes),
+                      onSecondaryTapDown: (details) async {
+                        if (selection.elementIds.isEmpty) return;
+                        final result = await showMenu<String>(
+                          context: context,
+                          position: RelativeRect.fromLTRB(
+                            details.globalPosition.dx,
+                            details.globalPosition.dy,
+                            details.globalPosition.dx,
+                            details.globalPosition.dy,
+                          ),
+                          items: const [
+                            PopupMenuItem(value: 'delete', child: Text('Delete Selected Elements')),
+                          ],
+                        );
+                        if (result == 'delete') {
+                          for (final id in selection.elementIds) {
+                            final target = elements.firstWhere(
+                              (e) => e.id == id,
+                              orElse: () => const model.Element(
+                                id: '',
+                                levelId: '',
+                                type: model.ElementType.beam,
+                                startNodeId: '',
+                                endNodeId: '',
+                                tag: null,
+                                remarks: null,
+                                section: null,
+                                material: null,
+                                width: null,
+                                height: null,
+                                thickness: null,
+                              ),
+                            );
+                            if (target.id.isEmpty) continue;
+                            await ref.read(historyProvider).execute(
+                                  DeleteElementCommand(
+                                    ref.read(elementRepositoryProvider),
+                                    widget.projectId,
+                                    target,
+                                  ),
+                                );
+                          }
+                          ref.read(selectionProvider.notifier).clear();
+                        }
+                      },
+                      onLongPressStart: (details) async {
+                        if (selection.elementIds.isEmpty) return;
+                        final result = await showDialog<bool>(
+                          context: context,
+                          builder: (context) => AlertDialog(
+                          title: const Text('Delete elements?'),
+                          content: Text('This will remove ${selection.elementIds.length} element(s).'),
+                          actions: [
+                            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+                            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Delete')),
+                          ],
                         ),
-                      );
-                      if (target.id.isEmpty) return;
-                      await ref.read(historyProvider).execute(
-                            DeleteBeamCommand(
-                              ref.read(elementRepositoryProvider),
-                              widget.projectId,
-                              target,
-                            ),
-                          );
-                      ref.read(selectionProvider.notifier).clear();
-                    }
-                  },
-                  onLongPressStart: (details) async {
-                    if (selection.elementId == null) return;
-                    final target = elements.firstWhere(
-                      (e) => e.id == selection.elementId,
-                      orElse: () => const model.Element(
-                        id: '',
-                        levelId: '',
-                        type: model.ElementType.beam,
-                        startNodeId: '',
-                        endNodeId: '',
-                        tag: null,
-                        remarks: null,
-                        section: null,
-                        material: null,
+                        );
+                        if (result == true) {
+                        for (final id in selection.elementIds) {
+                            final target = elements.firstWhere(
+                              (e) => e.id == id,
+                              orElse: () => const model.Element(
+                                id: '',
+                                levelId: '',
+                                type: model.ElementType.beam,
+                                startNodeId: '',
+                                endNodeId: '',
+                                tag: null,
+                                remarks: null,
+                                section: null,
+                                material: null,
+                                width: null,
+                                height: null,
+                                thickness: null,
+                              ),
+                            );
+                            if (target.id.isEmpty) continue;
+                            await ref.read(historyProvider).execute(
+                                  DeleteElementCommand(
+                                    ref.read(elementRepositoryProvider),
+                                    widget.projectId,
+                                    target,
+                                  ),
+                                );
+                          }
+                          ref.read(selectionProvider.notifier).clear();
+                        }
+                      },
+                      child: InteractiveViewer(
+                        transformationController: _controller,
+                        minScale: 0.2,
+                        maxScale: 5,
+                        boundaryMargin: const EdgeInsets.all(1000),
+                        child: CustomPaint(
+                          size: const Size(2000, 2000),
+                          painter: GridPainter(
+                            lines: lines,
+                            nodes: nodes,
+                            elements: elements,
+                            pendingBeamStartId: _pendingBeamStartId,
+                            pendingWallStartId: _pendingWallStartId,
+                            selection: selection,
+                            sectionNames: sectionMap,
+                            filter: filter,
+                          ),
+                        ),
                       ),
                     );
-                    if (target.id.isEmpty) return;
-                    final result = await showDialog<bool>(
-                      context: context,
-                      builder: (context) => AlertDialog(
-                        title: const Text('Delete beam?'),
-                        content: const Text('This will remove the selected beam.'),
-                        actions: [
-                          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-                          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Delete')),
-                        ],
-                      ),
-                    );
-                    if (result == true) {
-                      await ref.read(historyProvider).execute(
-                            DeleteBeamCommand(
-                              ref.read(elementRepositoryProvider),
-                              widget.projectId,
-                              target,
-                            ),
-                          );
-                      ref.read(selectionProvider.notifier).clear();
-                    }
                   },
-                  child: InteractiveViewer(
-                    transformationController: _controller,
-                    minScale: 0.2,
-                    maxScale: 5,
-                    boundaryMargin: const EdgeInsets.all(1000),
-                    child: CustomPaint(
-                      size: const Size(2000, 2000),
-                      painter: GridPainter(
-                        lines: lines,
-                        nodes: nodes,
-                        elements: elements,
-                        pendingBeamStartId: _pendingBeamStartId,
-                        selection: selection,
-                      ),
-                    ),
-                  ),
+                  loading: () => const Center(child: CircularProgressIndicator()),
+                  error: (err, stack) => Center(child: Text('Sections error: $err')),
                 );
               },
               loading: () => const Center(child: CircularProgressIndicator()),
@@ -422,14 +593,20 @@ class GridPainter extends CustomPainter {
     required this.nodes,
     required this.elements,
     required this.pendingBeamStartId,
+    required this.pendingWallStartId,
     required this.selection,
+    required this.sectionNames,
+    required this.filter,
   });
 
   final List<GridLine> lines;
   final List<Node> nodes;
   final List<model.Element> elements;
   final String? pendingBeamStartId;
+  final String? pendingWallStartId;
   final SelectionState selection;
+  final Map<String, String> sectionNames;
+  final Set<model.ElementType> filter;
   static const double unitScale = 50; // 1.0 unit = 50 px
 
   @override
@@ -482,17 +659,55 @@ class GridPainter extends CustomPainter {
       ..color = Colors.blueGrey
       ..strokeWidth = 2;
 
+    final dimBeamPaint = Paint()
+      ..color = Colors.blueGrey.withAlpha(70)
+      ..strokeWidth = 2;
+
+    final wallPaint = Paint()
+      ..color = Colors.blueGrey.shade700
+      ..strokeWidth = 5
+      ..strokeCap = StrokeCap.square;
+
+    final dimWallPaint = Paint()
+      ..color = Colors.blueGrey.withAlpha(60)
+      ..strokeWidth = 5
+      ..strokeCap = StrokeCap.square;
+
     final selectedBeamPaint = Paint()
       ..color = Colors.orange
       ..strokeWidth = 3;
 
     for (final element in elements) {
-      if (element.type != model.ElementType.beam) continue;
       final a = nodeMap[element.startNodeId];
       final b = nodeMap[element.endNodeId];
-      if (a == null || b == null) continue;
-      final paint = element.id == selection.elementId ? selectedBeamPaint : beamPaint;
-      canvas.drawLine(a, b, paint);
+      if (a == null) continue;
+      final isDimmed = !filter.contains(element.type);
+      if (element.type == model.ElementType.column) {
+        final paint = selection.elementIds.contains(element.id)
+            ? selectedBeamPaint
+            : (isDimmed ? dimBeamPaint : beamPaint);
+        _drawColumnSymbol(canvas, a, paint);
+        if (!isDimmed) {
+          final label = element.tag ?? (element.section != null ? sectionNames[element.section!] : null);
+          if (label != null && label.isNotEmpty) {
+            _drawBeamLabel(canvas, a + const Offset(12, -12), label);
+          }
+        }
+      } else {
+        if (b == null) continue;
+        final basePaint = element.type == model.ElementType.wall ? wallPaint : beamPaint;
+        final dimPaint = element.type == model.ElementType.wall ? dimWallPaint : dimBeamPaint;
+        final paint = selection.elementIds.contains(element.id) ? selectedBeamPaint : (isDimmed ? dimPaint : basePaint);
+        canvas.drawLine(a, b, paint);
+
+        if (!isDimmed) {
+          final mid = Offset((a.dx + b.dx) / 2, (a.dy + b.dy) / 2);
+          final label = element.tag ?? (element.section != null ? sectionNames[element.section!] : null);
+          if (label != null && label.isNotEmpty) {
+            _drawBeamLabel(canvas, mid, label);
+          }
+        }
+      }
     }
 
     final nodePaint = Paint()..color = Colors.blueGrey;
@@ -500,11 +715,33 @@ class GridPainter extends CustomPainter {
     final pendingPaint = Paint()..color = Colors.deepOrange;
 
     for (final node in nodes) {
-      final isSelected = node.id == selection.nodeId;
-      final isPending = node.id == pendingBeamStartId;
+      final isSelected = selection.nodeIds.contains(node.id);
+      final isPending = node.id == pendingBeamStartId || node.id == pendingWallStartId;
       final paint = isPending ? pendingPaint : (isSelected ? selectedNodePaint : nodePaint);
       canvas.drawCircle(Offset(node.x, node.y), 4, paint);
     }
+  }
+
+  void _drawBeamLabel(Canvas canvas, Offset position, String text) {
+    final textPainter = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: const TextStyle(color: Colors.black87, fontSize: 11, fontWeight: FontWeight.w600),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final offset = position - Offset(textPainter.width / 2, textPainter.height / 2);
+    final bg = Paint()..color = Colors.white.withAlpha(180);
+    canvas.drawRect(offset & textPainter.size, bg);
+    textPainter.paint(canvas, offset);
+  }
+
+  void _drawColumnSymbol(Canvas canvas, Offset position, Paint paint) {
+    const size = 10.0;
+    final rect = Rect.fromCenter(center: position, width: size, height: size);
+    final fill = Paint()..color = paint.color.withAlpha(200);
+    canvas.drawRect(rect, fill);
+    canvas.drawRect(rect, paint);
   }
 
   void _drawSpacingDimensions(
@@ -555,9 +792,7 @@ class GridPainter extends CustomPainter {
       textDirection: TextDirection.ltr,
     )..layout();
 
-    final offset = vertical
-        ? position - Offset(textPainter.width / 2, textPainter.height / 2)
-        : position - Offset(textPainter.width / 2, textPainter.height / 2);
+    final offset = position - Offset(textPainter.width / 2, textPainter.height / 2);
     textPainter.paint(canvas, offset);
   }
 
@@ -620,9 +855,11 @@ class GridPainter extends CustomPainter {
     if (nodes.length != oldDelegate.nodes.length) return true;
     if (elements.length != oldDelegate.elements.length) return true;
     if (pendingBeamStartId != oldDelegate.pendingBeamStartId) return true;
-    if (selection.nodeId != oldDelegate.selection.nodeId || selection.elementId != oldDelegate.selection.elementId) {
-      return true;
-    }
+    if (pendingWallStartId != oldDelegate.pendingWallStartId) return true;
+    if (filter.length != oldDelegate.filter.length) return true;
+    if (!filter.containsAll(oldDelegate.filter) || !oldDelegate.filter.containsAll(filter)) return true;
+    if (selection.elementIds.length != oldDelegate.selection.elementIds.length) return true;
+    if (selection.nodeIds.length != oldDelegate.selection.nodeIds.length) return true;
     for (var i = 0; i < lines.length; i++) {
       final a = lines[i];
       final b = oldDelegate.lines[i];

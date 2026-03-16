@@ -44,4 +44,18 @@
       activeLevelId: activeLevelId ?? this.activeLevelId,
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'location': location,
+      'client': client,
+      'structure_type': structureType,
+      'units': units,
+      'created_at': createdAt.toIso8601String(),
+      'updated_at': updatedAt.toIso8601String(),
+      'active_level_id': activeLevelId,
+    };
+  }
 }

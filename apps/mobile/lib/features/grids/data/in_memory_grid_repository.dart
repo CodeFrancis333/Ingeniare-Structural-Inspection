@@ -30,4 +30,18 @@ class InMemoryGridRepository implements GridRepository {
     _lines.add(line);
     _controller.add(List<GridLine>.unmodifiable(_lines));
   }
+
+  @override
+  Future<void> update(GridLine line, String projectId) async {
+    final index = _lines.indexWhere((l) => l.id == line.id);
+    if (index == -1) return;
+    _lines[index] = line;
+    _controller.add(List<GridLine>.unmodifiable(_lines));
+  }
+
+  @override
+  Future<void> delete(String id, String projectId) async {
+    _lines.removeWhere((l) => l.id == id);
+    _controller.add(List<GridLine>.unmodifiable(_lines));
+  }
 }

@@ -111,19 +111,22 @@ class LevelsPanel extends ConsumerWidget {
                     dense: true,
                     title: Text(level.name),
                     subtitle: Text('Elevation: ${level.elevation.toStringAsFixed(2)}'),
-                    leading: Radio<String>(
-                      value: level.id,
-                      groupValue: currentActive,
-                      onChanged: (value) async {
-                        ref.read(activeLevelIdProvider(projectId).notifier).state = value;
-                        if (value != null) {
-                          await _persistActiveLevel(ref, value);
-                        }
-                      },
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (currentActive == level.id)
+                          const Icon(Icons.visibility, color: Colors.blueGrey)
+                        else
+                          IconButton(
+                            tooltip: 'Set Active',
+                            icon: const Icon(Icons.visibility_outlined, color: Colors.black26),
+                            onPressed: () async {
+                              ref.read(activeLevelIdProvider(projectId).notifier).state = level.id;
+                              await _persistActiveLevel(ref, level.id);
+                            },
+                          ),
+                      ],
                     ),
-                    trailing: currentActive == level.id
-                        ? const Icon(Icons.visibility, color: Colors.blueGrey)
-                        : const Icon(Icons.visibility_off, color: Colors.black26),
                   ),
               ],
             );

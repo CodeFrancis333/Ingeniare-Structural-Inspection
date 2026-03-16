@@ -71,6 +71,9 @@ class Elements extends Table {
   TextColumn get remarks => text().nullable()();
   TextColumn get section => text().nullable()();
   TextColumn get material => text().nullable()();
+  RealColumn get width => real().nullable()();
+  RealColumn get height => real().nullable()();
+  RealColumn get thickness => real().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
@@ -121,7 +124,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(openConnection());
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -151,6 +154,11 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(materials);
             await m.createTable(sections);
             await m.createTable(inspections);
+          }
+          if (from < 7) {
+            await m.addColumn(elements, elements.width);
+            await m.addColumn(elements, elements.height);
+            await m.addColumn(elements, elements.thickness);
           }
         },
       );
@@ -199,6 +207,17 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> insertGridLine(GridLinesCompanion entry) {
     return into(gridLines).insert(entry);
+  }
+
+  Future<void> updateGridLine(GridLinesCompanion entry) {
+    return update(gridLines).replace(entry);
+  }
+
+  Future<void> deleteGridLine(String id, String projectId) {
+    return (delete(gridLines)
+          ..where((tbl) => tbl.projectId.equals(projectId))
+          ..where((tbl) => tbl.id.equals(id)))
+        .go();
   }
 
   Stream<List<NodeRow>> watchNodes(String projectId, String levelId) {

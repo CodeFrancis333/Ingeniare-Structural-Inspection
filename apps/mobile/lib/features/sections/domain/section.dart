@@ -14,4 +14,15 @@
     required this.width,
     required this.depth,
   });
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'category': category,
+      'material_id': materialId,
+      'width': width,
+      'depth': depth,
+    };
+  }
 }

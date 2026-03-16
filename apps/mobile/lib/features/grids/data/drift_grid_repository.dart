@@ -21,6 +21,16 @@ class DriftGridRepository implements GridRepository {
     return _db.insertGridLine(_toCompanion(line, projectId));
   }
 
+  @override
+  Future<void> update(GridLine line, String projectId) {
+    return _db.updateGridLine(_toCompanion(line, projectId));
+  }
+
+  @override
+  Future<void> delete(String id, String projectId) {
+    return _db.deleteGridLine(id, projectId);
+  }
+
   GridLine _mapRow(GridLineRow row) {
     return GridLine(
       id: row.id,

@@ -1,4 +1,4 @@
-﻿enum ElementType { beam }
+enum ElementType { beam, column, wall }
 
 class Element {
   final String id;
@@ -10,6 +10,9 @@ class Element {
   final String? remarks;
   final String? section;
   final String? material;
+  final double? width;
+  final double? height;
+  final double? thickness;
 
   const Element({
     required this.id,
@@ -21,6 +24,9 @@ class Element {
     required this.remarks,
     required this.section,
     required this.material,
+    required this.width,
+    required this.height,
+    required this.thickness,
   });
 
   Element copyWith({
@@ -28,6 +34,9 @@ class Element {
     String? remarks,
     String? section,
     String? material,
+    double? width,
+    double? height,
+    double? thickness,
   }) {
     return Element(
       id: id,
@@ -39,6 +48,9 @@ class Element {
       remarks: remarks ?? this.remarks,
       section: section ?? this.section,
       material: material ?? this.material,
+      width: width ?? this.width,
+      height: height ?? this.height,
+      thickness: thickness ?? this.thickness,
     );
   }
 
@@ -53,6 +65,9 @@ class Element {
       'remarks': remarks,
       'section': section,
       'material': material,
+      'width': width,
+      'height': height,
+      'thickness': thickness,
     };
   }
 }

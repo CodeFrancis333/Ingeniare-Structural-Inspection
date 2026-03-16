@@ -33,8 +33,8 @@ class MoveNodeCommand implements UndoCommand {
   Future<void> undo() => repo.update(from, projectId);
 }
 
-class AddBeamCommand implements UndoCommand {
-  AddBeamCommand(this.repo, this.projectId, this.element);
+class AddElementCommand implements UndoCommand {
+  AddElementCommand(this.repo, this.projectId, this.element);
 
   final ElementRepository repo;
   final String projectId;
@@ -47,8 +47,8 @@ class AddBeamCommand implements UndoCommand {
   Future<void> undo() => repo.delete(element.id, projectId);
 }
 
-class DeleteBeamCommand implements UndoCommand {
-  DeleteBeamCommand(this.repo, this.projectId, this.element);
+class DeleteElementCommand implements UndoCommand {
+  DeleteElementCommand(this.repo, this.projectId, this.element);
 
   final ElementRepository repo;
   final String projectId;

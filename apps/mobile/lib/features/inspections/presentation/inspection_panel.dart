@@ -42,16 +42,17 @@ class _InspectionPanelState extends ConsumerState<InspectionPanel> {
   Widget build(BuildContext context) {
     final activeLevelId = ref.watch(activeLevelIdProvider(widget.projectId));
     final selection = ref.watch(selectionProvider);
+    final elementId = selection.singleElementId;
 
-    if (activeLevelId == null || selection.elementId == null) {
+    if (activeLevelId == null || elementId == null) {
       return const ListTile(
         title: Text('Inspection'),
-        subtitle: Text('Select a beam to add inspection'),
+        subtitle: Text('Select an element to add inspection'),
       );
     }
 
     final inspectionsAsync = ref.watch(
-      inspectionsProvider(InspectionQuery(projectId: widget.projectId, elementId: selection.elementId!)),
+      inspectionsProvider(InspectionQuery(projectId: widget.projectId, elementId: elementId)),
     );
 
     return inspectionsAsync.when(
@@ -100,7 +101,7 @@ class _InspectionPanelState extends ConsumerState<InspectionPanel> {
                 onPressed: () async {
                   final inspection = Inspection(
                     id: existing?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
-                    elementId: selection.elementId!,
+                    elementId: elementId,
                     condition: _conditionController.text.trim(),
                     severity: _severityController.text.trim(),
                     notes: _notesController.text.trim(),

@@ -11,9 +11,12 @@ import 'canvas_3d_preview.dart';
 import 'canvas_viewport.dart';
 import 'history_provider.dart';
 import 'properties_panel.dart';
+import 'snap_provider.dart';
 import 'tool_mode_provider.dart';
 import 'view_mode_provider.dart';
 import '../../inspections/presentation/inspection_panel.dart';
+import '../../files/export_button.dart';
+import '../../files/import_button.dart';
 
 class ModellingWorkspaceScreen extends ConsumerWidget {
   final String projectId;
@@ -25,6 +28,7 @@ class ModellingWorkspaceScreen extends ConsumerWidget {
     final toolMode = ref.watch(toolModeProvider);
     final viewMode = ref.watch(viewModeProvider);
     final history = ref.watch(historyProvider);
+    final snapEnabled = ref.watch(snapEnabledProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -37,6 +41,13 @@ class ModellingWorkspaceScreen extends ConsumerWidget {
           IconButton(
             onPressed: history.canRedo ? () => history.redo() : null,
             icon: const Icon(Icons.redo),
+          ),
+          ImportButton(projectId: projectId),
+          ExportButton(projectId: projectId),
+          IconButton(
+            tooltip: snapEnabled ? 'Snap: On' : 'Snap: Off',
+            icon: Icon(snapEnabled ? Icons.grid_on : Icons.grid_off),
+            onPressed: () => ref.read(snapEnabledProvider.notifier).state = !snapEnabled,
           ),
           const SizedBox(width: 8),
           SegmentedButton<ViewMode>(

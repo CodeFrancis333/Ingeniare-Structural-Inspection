@@ -10,4 +10,13 @@
     required this.elevation,
     required this.sortOrder,
   });
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'elevation': elevation,
+      'sort_order': sortOrder,
+    };
+  }
 }

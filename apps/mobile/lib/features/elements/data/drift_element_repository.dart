@@ -45,6 +45,9 @@ class DriftElementRepository implements ElementRepository {
       remarks: row.remarks,
       section: row.section,
       material: row.material,
+      width: row.width,
+      height: row.height,
+      thickness: row.thickness,
     );
   }
 
@@ -60,6 +63,9 @@ class DriftElementRepository implements ElementRepository {
       remarks: Value(element.remarks),
       section: Value(element.section),
       material: Value(element.material),
+      width: Value(element.width),
+      height: Value(element.height),
+      thickness: Value(element.thickness),
     );
   }
 }

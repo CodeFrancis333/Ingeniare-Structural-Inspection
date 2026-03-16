@@ -1798,6 +1798,35 @@ class $ElementsTable extends Elements
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _widthMeta = const VerificationMeta('width');
+  @override
+  late final GeneratedColumn<double> width = GeneratedColumn<double>(
+    'width',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _heightMeta = const VerificationMeta('height');
+  @override
+  late final GeneratedColumn<double> height = GeneratedColumn<double>(
+    'height',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _thicknessMeta = const VerificationMeta(
+    'thickness',
+  );
+  @override
+  late final GeneratedColumn<double> thickness = GeneratedColumn<double>(
+    'thickness',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1810,6 +1839,9 @@ class $ElementsTable extends Elements
     remarks,
     section,
     material,
+    width,
+    height,
+    thickness,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1895,6 +1927,24 @@ class $ElementsTable extends Elements
         material.isAcceptableOrUnknown(data['material']!, _materialMeta),
       );
     }
+    if (data.containsKey('width')) {
+      context.handle(
+        _widthMeta,
+        width.isAcceptableOrUnknown(data['width']!, _widthMeta),
+      );
+    }
+    if (data.containsKey('height')) {
+      context.handle(
+        _heightMeta,
+        height.isAcceptableOrUnknown(data['height']!, _heightMeta),
+      );
+    }
+    if (data.containsKey('thickness')) {
+      context.handle(
+        _thicknessMeta,
+        thickness.isAcceptableOrUnknown(data['thickness']!, _thicknessMeta),
+      );
+    }
     return context;
   }
 
@@ -1944,6 +1994,18 @@ class $ElementsTable extends Elements
         DriftSqlType.string,
         data['${effectivePrefix}material'],
       ),
+      width: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}width'],
+      ),
+      height: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}height'],
+      ),
+      thickness: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}thickness'],
+      ),
     );
   }
 
@@ -1964,6 +2026,9 @@ class ElementRow extends DataClass implements Insertable<ElementRow> {
   final String? remarks;
   final String? section;
   final String? material;
+  final double? width;
+  final double? height;
+  final double? thickness;
   const ElementRow({
     required this.id,
     required this.projectId,
@@ -1975,6 +2040,9 @@ class ElementRow extends DataClass implements Insertable<ElementRow> {
     this.remarks,
     this.section,
     this.material,
+    this.width,
+    this.height,
+    this.thickness,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1997,6 +2065,15 @@ class ElementRow extends DataClass implements Insertable<ElementRow> {
     if (!nullToAbsent || material != null) {
       map['material'] = Variable<String>(material);
     }
+    if (!nullToAbsent || width != null) {
+      map['width'] = Variable<double>(width);
+    }
+    if (!nullToAbsent || height != null) {
+      map['height'] = Variable<double>(height);
+    }
+    if (!nullToAbsent || thickness != null) {
+      map['thickness'] = Variable<double>(thickness);
+    }
     return map;
   }
 
@@ -2018,6 +2095,15 @@ class ElementRow extends DataClass implements Insertable<ElementRow> {
       material: material == null && nullToAbsent
           ? const Value.absent()
           : Value(material),
+      width: width == null && nullToAbsent
+          ? const Value.absent()
+          : Value(width),
+      height: height == null && nullToAbsent
+          ? const Value.absent()
+          : Value(height),
+      thickness: thickness == null && nullToAbsent
+          ? const Value.absent()
+          : Value(thickness),
     );
   }
 
@@ -2037,6 +2123,9 @@ class ElementRow extends DataClass implements Insertable<ElementRow> {
       remarks: serializer.fromJson<String?>(json['remarks']),
       section: serializer.fromJson<String?>(json['section']),
       material: serializer.fromJson<String?>(json['material']),
+      width: serializer.fromJson<double?>(json['width']),
+      height: serializer.fromJson<double?>(json['height']),
+      thickness: serializer.fromJson<double?>(json['thickness']),
     );
   }
   @override
@@ -2053,6 +2142,9 @@ class ElementRow extends DataClass implements Insertable<ElementRow> {
       'remarks': serializer.toJson<String?>(remarks),
       'section': serializer.toJson<String?>(section),
       'material': serializer.toJson<String?>(material),
+      'width': serializer.toJson<double?>(width),
+      'height': serializer.toJson<double?>(height),
+      'thickness': serializer.toJson<double?>(thickness),
     };
   }
 
@@ -2067,6 +2159,9 @@ class ElementRow extends DataClass implements Insertable<ElementRow> {
     Value<String?> remarks = const Value.absent(),
     Value<String?> section = const Value.absent(),
     Value<String?> material = const Value.absent(),
+    Value<double?> width = const Value.absent(),
+    Value<double?> height = const Value.absent(),
+    Value<double?> thickness = const Value.absent(),
   }) => ElementRow(
     id: id ?? this.id,
     projectId: projectId ?? this.projectId,
@@ -2078,6 +2173,9 @@ class ElementRow extends DataClass implements Insertable<ElementRow> {
     remarks: remarks.present ? remarks.value : this.remarks,
     section: section.present ? section.value : this.section,
     material: material.present ? material.value : this.material,
+    width: width.present ? width.value : this.width,
+    height: height.present ? height.value : this.height,
+    thickness: thickness.present ? thickness.value : this.thickness,
   );
   ElementRow copyWithCompanion(ElementsCompanion data) {
     return ElementRow(
@@ -2093,6 +2191,9 @@ class ElementRow extends DataClass implements Insertable<ElementRow> {
       remarks: data.remarks.present ? data.remarks.value : this.remarks,
       section: data.section.present ? data.section.value : this.section,
       material: data.material.present ? data.material.value : this.material,
+      width: data.width.present ? data.width.value : this.width,
+      height: data.height.present ? data.height.value : this.height,
+      thickness: data.thickness.present ? data.thickness.value : this.thickness,
     );
   }
 
@@ -2108,7 +2209,10 @@ class ElementRow extends DataClass implements Insertable<ElementRow> {
           ..write('tag: $tag, ')
           ..write('remarks: $remarks, ')
           ..write('section: $section, ')
-          ..write('material: $material')
+          ..write('material: $material, ')
+          ..write('width: $width, ')
+          ..write('height: $height, ')
+          ..write('thickness: $thickness')
           ..write(')'))
         .toString();
   }
@@ -2125,6 +2229,9 @@ class ElementRow extends DataClass implements Insertable<ElementRow> {
     remarks,
     section,
     material,
+    width,
+    height,
+    thickness,
   );
   @override
   bool operator ==(Object other) =>
@@ -2139,7 +2246,10 @@ class ElementRow extends DataClass implements Insertable<ElementRow> {
           other.tag == this.tag &&
           other.remarks == this.remarks &&
           other.section == this.section &&
-          other.material == this.material);
+          other.material == this.material &&
+          other.width == this.width &&
+          other.height == this.height &&
+          other.thickness == this.thickness);
 }
 
 class ElementsCompanion extends UpdateCompanion<ElementRow> {
@@ -2153,6 +2263,9 @@ class ElementsCompanion extends UpdateCompanion<ElementRow> {
   final Value<String?> remarks;
   final Value<String?> section;
   final Value<String?> material;
+  final Value<double?> width;
+  final Value<double?> height;
+  final Value<double?> thickness;
   final Value<int> rowid;
   const ElementsCompanion({
     this.id = const Value.absent(),
@@ -2165,6 +2278,9 @@ class ElementsCompanion extends UpdateCompanion<ElementRow> {
     this.remarks = const Value.absent(),
     this.section = const Value.absent(),
     this.material = const Value.absent(),
+    this.width = const Value.absent(),
+    this.height = const Value.absent(),
+    this.thickness = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ElementsCompanion.insert({
@@ -2178,6 +2294,9 @@ class ElementsCompanion extends UpdateCompanion<ElementRow> {
     this.remarks = const Value.absent(),
     this.section = const Value.absent(),
     this.material = const Value.absent(),
+    this.width = const Value.absent(),
+    this.height = const Value.absent(),
+    this.thickness = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        projectId = Value(projectId),
@@ -2196,6 +2315,9 @@ class ElementsCompanion extends UpdateCompanion<ElementRow> {
     Expression<String>? remarks,
     Expression<String>? section,
     Expression<String>? material,
+    Expression<double>? width,
+    Expression<double>? height,
+    Expression<double>? thickness,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2209,6 +2331,9 @@ class ElementsCompanion extends UpdateCompanion<ElementRow> {
       if (remarks != null) 'remarks': remarks,
       if (section != null) 'section': section,
       if (material != null) 'material': material,
+      if (width != null) 'width': width,
+      if (height != null) 'height': height,
+      if (thickness != null) 'thickness': thickness,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2224,6 +2349,9 @@ class ElementsCompanion extends UpdateCompanion<ElementRow> {
     Value<String?>? remarks,
     Value<String?>? section,
     Value<String?>? material,
+    Value<double?>? width,
+    Value<double?>? height,
+    Value<double?>? thickness,
     Value<int>? rowid,
   }) {
     return ElementsCompanion(
@@ -2237,6 +2365,9 @@ class ElementsCompanion extends UpdateCompanion<ElementRow> {
       remarks: remarks ?? this.remarks,
       section: section ?? this.section,
       material: material ?? this.material,
+      width: width ?? this.width,
+      height: height ?? this.height,
+      thickness: thickness ?? this.thickness,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2274,6 +2405,15 @@ class ElementsCompanion extends UpdateCompanion<ElementRow> {
     if (material.present) {
       map['material'] = Variable<String>(material.value);
     }
+    if (width.present) {
+      map['width'] = Variable<double>(width.value);
+    }
+    if (height.present) {
+      map['height'] = Variable<double>(height.value);
+    }
+    if (thickness.present) {
+      map['thickness'] = Variable<double>(thickness.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2293,6 +2433,9 @@ class ElementsCompanion extends UpdateCompanion<ElementRow> {
           ..write('remarks: $remarks, ')
           ..write('section: $section, ')
           ..write('material: $material, ')
+          ..write('width: $width, ')
+          ..write('height: $height, ')
+          ..write('thickness: $thickness, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4490,6 +4633,9 @@ typedef $$ElementsTableCreateCompanionBuilder =
       Value<String?> remarks,
       Value<String?> section,
       Value<String?> material,
+      Value<double?> width,
+      Value<double?> height,
+      Value<double?> thickness,
       Value<int> rowid,
     });
 typedef $$ElementsTableUpdateCompanionBuilder =
@@ -4504,6 +4650,9 @@ typedef $$ElementsTableUpdateCompanionBuilder =
       Value<String?> remarks,
       Value<String?> section,
       Value<String?> material,
+      Value<double?> width,
+      Value<double?> height,
+      Value<double?> thickness,
       Value<int> rowid,
     });
 
@@ -4563,6 +4712,21 @@ class $$ElementsTableFilterComposer
 
   ColumnFilters<String> get material => $composableBuilder(
     column: $table.material,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get width => $composableBuilder(
+    column: $table.width,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get height => $composableBuilder(
+    column: $table.height,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get thickness => $composableBuilder(
+    column: $table.thickness,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -4625,6 +4789,21 @@ class $$ElementsTableOrderingComposer
     column: $table.material,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<double> get width => $composableBuilder(
+    column: $table.width,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get height => $composableBuilder(
+    column: $table.height,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get thickness => $composableBuilder(
+    column: $table.thickness,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ElementsTableAnnotationComposer
@@ -4667,6 +4846,15 @@ class $$ElementsTableAnnotationComposer
 
   GeneratedColumn<String> get material =>
       $composableBuilder(column: $table.material, builder: (column) => column);
+
+  GeneratedColumn<double> get width =>
+      $composableBuilder(column: $table.width, builder: (column) => column);
+
+  GeneratedColumn<double> get height =>
+      $composableBuilder(column: $table.height, builder: (column) => column);
+
+  GeneratedColumn<double> get thickness =>
+      $composableBuilder(column: $table.thickness, builder: (column) => column);
 }
 
 class $$ElementsTableTableManager
@@ -4710,6 +4898,9 @@ class $$ElementsTableTableManager
                 Value<String?> remarks = const Value.absent(),
                 Value<String?> section = const Value.absent(),
                 Value<String?> material = const Value.absent(),
+                Value<double?> width = const Value.absent(),
+                Value<double?> height = const Value.absent(),
+                Value<double?> thickness = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ElementsCompanion(
                 id: id,
@@ -4722,6 +4913,9 @@ class $$ElementsTableTableManager
                 remarks: remarks,
                 section: section,
                 material: material,
+                width: width,
+                height: height,
+                thickness: thickness,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -4736,6 +4930,9 @@ class $$ElementsTableTableManager
                 Value<String?> remarks = const Value.absent(),
                 Value<String?> section = const Value.absent(),
                 Value<String?> material = const Value.absent(),
+                Value<double?> width = const Value.absent(),
+                Value<double?> height = const Value.absent(),
+                Value<double?> thickness = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ElementsCompanion.insert(
                 id: id,
@@ -4748,6 +4945,9 @@ class $$ElementsTableTableManager
                 remarks: remarks,
                 section: section,
                 material: material,
+                width: width,
+                height: height,
+                thickness: thickness,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

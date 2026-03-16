@@ -10,4 +10,13 @@
     required this.type,
     required this.grade,
   });
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'type': type,
+      'grade': grade,
+    };
+  }
 }
