@@ -1,4 +1,6 @@
-﻿import '../../../core/database/app_database.dart';
+﻿import 'package:drift/drift.dart';
+
+import '../../../core/database/app_database.dart';
 import '../domain/project.dart';
 import 'project_repository.dart';
 
@@ -48,6 +50,7 @@ class DriftProjectRepository implements ProjectRepository {
       units: project.units,
       createdAt: now,
       updatedAt: now,
+      activeLevelId: project.activeLevelId,
     );
     await create(copy);
     return copy;
@@ -63,6 +66,7 @@ class DriftProjectRepository implements ProjectRepository {
       units: row.units,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
+      activeLevelId: row.activeLevelId,
     );
   }
 
@@ -76,6 +80,7 @@ class DriftProjectRepository implements ProjectRepository {
       units: Value(project.units),
       createdAt: Value(project.createdAt),
       updatedAt: Value(project.updatedAt),
+      activeLevelId: Value(project.activeLevelId),
     );
   }
 }

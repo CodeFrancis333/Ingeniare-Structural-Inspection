@@ -8,14 +8,16 @@ class InMemoryProjectRepository implements ProjectRepository {
     if (seed != null) {
       _projects.addAll(seed);
     }
-    _controller.add(List<Project>.unmodifiable(_projects));
   }
 
   final List<Project> _projects = <Project>[];
   final StreamController<List<Project>> _controller = StreamController.broadcast();
 
   @override
-  Stream<List<Project>> watchProjects() => _controller.stream;
+  Stream<List<Project>> watchProjects() async* {
+    yield List<Project>.unmodifiable(_projects);
+    yield* _controller.stream;
+  }
 
   @override
   Future<Project?> getById(String id) async {
@@ -57,6 +59,7 @@ class InMemoryProjectRepository implements ProjectRepository {
       units: project.units,
       createdAt: now,
       updatedAt: now,
+      activeLevelId: project.activeLevelId,
     );
     _projects.insert(0, copy);
     _controller.add(List<Project>.unmodifiable(_projects));

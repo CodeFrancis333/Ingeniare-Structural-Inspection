@@ -1,0 +1,6 @@
+﻿import '../domain/grid_line.dart';
+
+abstract class GridRepository {
+  Stream<List<GridLine>> watchGridLines(String projectId, String? levelId);
+  Future<void> create(GridLine line, String projectId);
+}

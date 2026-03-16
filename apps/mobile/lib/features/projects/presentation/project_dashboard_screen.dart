@@ -2,6 +2,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/providers.dart';
+import '../domain/project.dart';
 import 'project_providers.dart';
 
 class ProjectDashboardScreen extends ConsumerWidget {
@@ -9,7 +11,7 @@ class ProjectDashboardScreen extends ConsumerWidget {
 
   const ProjectDashboardScreen({super.key, required this.projectId});
 
-  Future<void> _editProject(BuildContext context, WidgetRef ref, project) async {
+  Future<void> _editProject(BuildContext context, WidgetRef ref, Project project) async {
     final nameController = TextEditingController(text: project.name);
     final locationController = TextEditingController(text: project.location ?? '');
     final clientController = TextEditingController(text: project.client ?? '');
@@ -42,7 +44,7 @@ class ProjectDashboardScreen extends ConsumerWidget {
                   decoration: const InputDecoration(labelText: 'Structure Type'),
                 ),
                 DropdownButtonFormField<String>(
-                  value: units,
+                  initialValue: units,
                   decoration: const InputDecoration(labelText: 'Units'),
                   items: const [
                     DropdownMenuItem(value: 'Metric', child: Text('Metric')),

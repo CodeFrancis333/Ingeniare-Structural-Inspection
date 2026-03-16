@@ -1,7 +1,9 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/providers.dart';
 import '../domain/level.dart';
+import 'active_level_provider.dart';
 import 'levels_provider.dart';
 
 class LevelsPanel extends ConsumerWidget {
@@ -55,24 +57,86 @@ class LevelsPanel extends ConsumerWidget {
     );
 
     if (result != null) {
-      ref.read(levelsProvider(projectId).notifier).add(result);
+      await ref.read(levelRepositoryProvider).create(result, projectId);
+      ref.read(activeLevelIdProvider(projectId).notifier).state ??= result.id;
+      await _persistActiveLevel(ref, result.id);
     }
+  }
+
+  Future<void> _persistActiveLevel(WidgetRef ref, String levelId) async {
+    final repo = ref.read(projectRepositoryProvider);
+    final project = await repo.getById(projectId);
+    if (project == null) return;
+    await repo.update(project.copyWith(activeLevelId: levelId, updatedAt: DateTime.now()));
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final levels = ref.watch(levelsProvider(projectId));
+    final levelsAsync = ref.watch(levelsProvider(projectId));
+    final activeId = ref.watch(activeLevelIdProvider(projectId));
+
+    if (activeId == null) {
+      Future.microtask(() async {
+        final project = await ref.read(projectRepositoryProvider).getById(projectId);
+        if (project?.activeLevelId != null) {
+          ref.read(activeLevelIdProvider(projectId).notifier).state = project!.activeLevelId;
+        }
+      });
+    }
 
     return ExpansionTile(
       title: const Text('Levels'),
       children: [
-        for (final level in levels)
-          ListTile(
-            dense: true,
-            title: Text(level.name),
-            subtitle: Text('Elevation: ${level.elevation.toStringAsFixed(2)}'),
-            trailing: const Icon(Icons.visibility),
+        levelsAsync.when(
+          data: (levels) {
+            if (levels.isEmpty) {
+              return const ListTile(
+                dense: true,
+                title: Text('No levels yet'),
+              );
+            }
+
+            final currentActive = activeId ?? levels.first.id;
+            if (activeId == null) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                ref.read(activeLevelIdProvider(projectId).notifier).state = currentActive;
+                _persistActiveLevel(ref, currentActive);
+              });
+            }
+
+            return Column(
+              children: [
+                for (final level in levels)
+                  ListTile(
+                    dense: true,
+                    title: Text(level.name),
+                    subtitle: Text('Elevation: ${level.elevation.toStringAsFixed(2)}'),
+                    leading: Radio<String>(
+                      value: level.id,
+                      groupValue: currentActive,
+                      onChanged: (value) async {
+                        ref.read(activeLevelIdProvider(projectId).notifier).state = value;
+                        if (value != null) {
+                          await _persistActiveLevel(ref, value);
+                        }
+                      },
+                    ),
+                    trailing: currentActive == level.id
+                        ? const Icon(Icons.visibility, color: Colors.blueGrey)
+                        : const Icon(Icons.visibility_off, color: Colors.black26),
+                  ),
+              ],
+            );
+          },
+          loading: () => const Padding(
+            padding: EdgeInsets.all(12),
+            child: CircularProgressIndicator(),
           ),
+          error: (err, stack) => ListTile(
+            dense: true,
+            title: Text('Error: $err'),
+          ),
+        ),
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(

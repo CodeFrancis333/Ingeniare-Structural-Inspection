@@ -7,6 +7,7 @@
   final String units;
   final DateTime createdAt;
   final DateTime updatedAt;
+  final String? activeLevelId;
 
   const Project({
     required this.id,
@@ -17,6 +18,7 @@
     required this.units,
     required this.createdAt,
     required this.updatedAt,
+    required this.activeLevelId,
   });
 
   Project copyWith({
@@ -28,6 +30,7 @@
     String? units,
     DateTime? createdAt,
     DateTime? updatedAt,
+    String? activeLevelId,
   }) {
     return Project(
       id: id ?? this.id,
@@ -38,6 +41,7 @@
       units: units ?? this.units,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      activeLevelId: activeLevelId ?? this.activeLevelId,
     );
   }
 }

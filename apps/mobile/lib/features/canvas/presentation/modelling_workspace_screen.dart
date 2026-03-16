@@ -1,18 +1,56 @@
 ﻿import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../grids/presentation/grids_panel.dart';
 import '../../levels/presentation/levels_panel.dart';
+import '../../materials/presentation/materials_panel.dart';
+import '../../sections/presentation/sections_panel.dart';
+import '../domain/tool_mode.dart';
+import '../domain/view_mode.dart';
+import 'canvas_3d_preview.dart';
+import 'canvas_viewport.dart';
+import 'history_provider.dart';
+import 'properties_panel.dart';
+import 'tool_mode_provider.dart';
+import 'view_mode_provider.dart';
+import '../../inspections/presentation/inspection_panel.dart';
 
-class ModellingWorkspaceScreen extends StatelessWidget {
+class ModellingWorkspaceScreen extends ConsumerWidget {
   final String projectId;
 
   const ModellingWorkspaceScreen({super.key, required this.projectId});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final toolMode = ref.watch(toolModeProvider);
+    final viewMode = ref.watch(viewModeProvider);
+    final history = ref.watch(historyProvider);
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Modelling Workspace'),
+        actions: [
+          IconButton(
+            onPressed: history.canUndo ? () => history.undo() : null,
+            icon: const Icon(Icons.undo),
+          ),
+          IconButton(
+            onPressed: history.canRedo ? () => history.redo() : null,
+            icon: const Icon(Icons.redo),
+          ),
+          const SizedBox(width: 8),
+          SegmentedButton<ViewMode>(
+            segments: const [
+              ButtonSegment(value: ViewMode.plan2d, label: Text('2D Plan')),
+              ButtonSegment(value: ViewMode.view3d, label: Text('3D View')),
+            ],
+            selected: {viewMode},
+            onSelectionChanged: (value) {
+              ref.read(viewModeProvider.notifier).state = value.first;
+            },
+          ),
+          const SizedBox(width: 12),
+        ],
       ),
       body: Row(
         children: [
@@ -26,10 +64,8 @@ class ModellingWorkspaceScreen extends StatelessWidget {
                 ),
                 LevelsPanel(projectId: projectId),
                 GridsPanel(projectId: projectId),
-                const ListTile(
-                  title: Text('Section Library'),
-                  subtitle: Text('Coming soon'),
-                ),
+                MaterialsPanel(projectId: projectId),
+                SectionsPanel(projectId: projectId),
               ],
             ),
           ),
@@ -37,24 +73,23 @@ class ModellingWorkspaceScreen extends StatelessWidget {
           Expanded(
             child: Container(
               color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              child: const Center(
-                child: Text('Canvas area'),
-              ),
+              child: viewMode == ViewMode.plan2d
+                  ? CanvasViewport(projectId: projectId)
+                  : const Canvas3DPreview(),
             ),
           ),
           const VerticalDivider(width: 1),
           SizedBox(
-            width: 300,
+            width: 320,
             child: ListView(
-              children: const [
+              children: [
+                PropertiesPanel(projectId: projectId),
+                const Divider(height: 1),
+                InspectionPanel(projectId: projectId),
+                const Divider(height: 1),
                 ListTile(
-                  title: Text('Properties'),
-                  subtitle: Text('Selection properties'),
-                ),
-                Divider(height: 1),
-                ListTile(
-                  title: Text('Inspection'),
-                  subtitle: Text('Inspection details'),
+                  title: const Text('Active tool'),
+                  subtitle: Text(toolMode.name),
                 ),
               ],
             ),
@@ -66,16 +101,52 @@ class ModellingWorkspaceScreen extends StatelessWidget {
           height: 56,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: const [
-              Icon(Icons.mouse),
-              Icon(Icons.grid_on),
-              Icon(Icons.timeline),
-              Icon(Icons.crop_square),
-              Icon(Icons.layers),
-              Icon(Icons.note_add),
-              Icon(Icons.save),
+            children: [
+              _ToolButton(mode: ToolMode.select, icon: Icons.mouse, label: 'Select'),
+              _ToolButton(mode: ToolMode.grid, icon: Icons.grid_on, label: 'Grid'),
+              _ToolButton(mode: ToolMode.node, icon: Icons.circle, label: 'Node'),
+              _ToolButton(mode: ToolMode.beam, icon: Icons.timeline, label: 'Beam'),
+              _ToolButton(mode: ToolMode.column, icon: Icons.view_column, label: 'Column'),
+              _ToolButton(mode: ToolMode.wall, icon: Icons.crop_square, label: 'Wall'),
+              _ToolButton(mode: ToolMode.slab, icon: Icons.layers, label: 'Slab'),
+              _ToolButton(mode: ToolMode.footing, icon: Icons.square_foot, label: 'Footing'),
+              _ToolButton(mode: ToolMode.brace, icon: Icons.change_history, label: 'Brace'),
+              _ToolButton(mode: ToolMode.note, icon: Icons.note_add, label: 'Note'),
+              _ToolButton(mode: ToolMode.measure, icon: Icons.straighten, label: 'Measure'),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ToolButton extends ConsumerWidget {
+  final ToolMode mode;
+  final IconData icon;
+  final String label;
+
+  const _ToolButton({
+    required this.mode,
+    required this.icon,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final selected = ref.watch(toolModeProvider) == mode;
+
+    return Tooltip(
+      message: label,
+      child: InkResponse(
+        onTap: () => ref.read(toolModeProvider.notifier).state = mode,
+        child: Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: selected ? Theme.of(context).colorScheme.primaryContainer : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Icon(icon, color: selected ? Theme.of(context).colorScheme.onPrimaryContainer : null),
         ),
       ),
     );

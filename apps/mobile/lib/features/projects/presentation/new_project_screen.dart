@@ -46,6 +46,7 @@ class _NewProjectScreenState extends ConsumerState<NewProjectScreen> {
       units: _units,
       createdAt: now,
       updatedAt: now,
+      activeLevelId: null,
     );
 
     await ref.read(projectRepositoryProvider).create(project);
@@ -88,7 +89,7 @@ class _NewProjectScreenState extends ConsumerState<NewProjectScreen> {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
-              value: _units,
+              initialValue: _units,
               decoration: const InputDecoration(labelText: 'Units'),
               items: const [
                 DropdownMenuItem(value: 'Metric', child: Text('Metric')),
