@@ -107,7 +107,7 @@ class _PropertiesPanelState extends ConsumerState<PropertiesPanel> {
                         context: context,
                         builder: (context) => AlertDialog(
                           title: const Text('Delete node?'),
-                          content: const Text('Connected beams will also be removed.'),
+                          content: const Text('Connected elements will also be removed.'),
                           actions: [
                             TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
                             FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Delete')),

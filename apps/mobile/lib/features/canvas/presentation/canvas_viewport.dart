@@ -445,144 +445,137 @@ class _CanvasViewportState extends ConsumerState<CanvasViewport> {
     final selection = ref.watch(selectionProvider);
     final filter = ref.watch(elementFilterProvider);
 
-    return gridLinesAsync.when(
-      data: (lines) {
-        return nodesAsync.when(
-          data: (nodes) {
-            return elementsAsync.when(
-              data: (elements) {
-                return sectionsAsync.when(
-                  data: (sections) {
-                    final sectionMap = {for (final s in sections) s.id: s.name};
-                    return GestureDetector(
-                      onTapDown: (details) => _handleTap(details, lines, nodes, elements, activeLevelId),
-                      onPanStart: (details) => _handlePanStart(details, nodes, activeLevelId),
-                      onPanUpdate: (details) => _handlePanUpdate(details, lines, nodes, activeLevelId),
-                      onPanEnd: (details) => _handlePanEnd(details, nodes),
-                      onSecondaryTapDown: (details) async {
-                        if (selection.elementIds.isEmpty) return;
-                        final result = await showMenu<String>(
-                          context: context,
-                          position: RelativeRect.fromLTRB(
-                            details.globalPosition.dx,
-                            details.globalPosition.dy,
-                            details.globalPosition.dx,
-                            details.globalPosition.dy,
-                          ),
-                          items: const [
-                            PopupMenuItem(value: 'delete', child: Text('Delete Selected Elements')),
-                          ],
-                        );
-                        if (result == 'delete') {
-                          for (final id in selection.elementIds) {
-                            final target = elements.firstWhere(
-                              (e) => e.id == id,
-                              orElse: () => const model.Element(
-                                id: '',
-                                levelId: '',
-                                type: model.ElementType.beam,
-                                startNodeId: '',
-                                endNodeId: '',
-                                tag: null,
-                                remarks: null,
-                                section: null,
-                                material: null,
-                                width: null,
-                                height: null,
-                                thickness: null,
-                              ),
-                            );
-                            if (target.id.isEmpty) continue;
-                            await ref.read(historyProvider).execute(
-                                  DeleteElementCommand(
-                                    ref.read(elementRepositoryProvider),
-                                    widget.projectId,
-                                    target,
-                                  ),
-                                );
-                          }
-                          ref.read(selectionProvider.notifier).clear();
-                        }
-                      },
-                      onLongPressStart: (details) async {
-                        if (selection.elementIds.isEmpty) return;
-                        final result = await showDialog<bool>(
-                          context: context,
-                          builder: (context) => AlertDialog(
-                          title: const Text('Delete elements?'),
-                          content: Text('This will remove ${selection.elementIds.length} element(s).'),
-                          actions: [
-                            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-                            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Delete')),
-                          ],
-                        ),
-                        );
-                        if (result == true) {
-                        for (final id in selection.elementIds) {
-                            final target = elements.firstWhere(
-                              (e) => e.id == id,
-                              orElse: () => const model.Element(
-                                id: '',
-                                levelId: '',
-                                type: model.ElementType.beam,
-                                startNodeId: '',
-                                endNodeId: '',
-                                tag: null,
-                                remarks: null,
-                                section: null,
-                                material: null,
-                                width: null,
-                                height: null,
-                                thickness: null,
-                              ),
-                            );
-                            if (target.id.isEmpty) continue;
-                            await ref.read(historyProvider).execute(
-                                  DeleteElementCommand(
-                                    ref.read(elementRepositoryProvider),
-                                    widget.projectId,
-                                    target,
-                                  ),
-                                );
-                          }
-                          ref.read(selectionProvider.notifier).clear();
-                        }
-                      },
-                      child: InteractiveViewer(
-                        transformationController: _controller,
-                        minScale: 0.2,
-                        maxScale: 5,
-                        boundaryMargin: const EdgeInsets.all(1000),
-                        child: CustomPaint(
-                          size: const Size(2000, 2000),
-                          painter: GridPainter(
-                            lines: lines,
-                            nodes: nodes,
-                            elements: elements,
-                            pendingBeamStartId: _pendingBeamStartId,
-                            pendingWallStartId: _pendingWallStartId,
-                            selection: selection,
-                            sectionNames: sectionMap,
-                            filter: filter,
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                  loading: () => const Center(child: CircularProgressIndicator()),
-                  error: (err, stack) => Center(child: Text('Sections error: $err')),
-                );
-              },
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, stack) => Center(child: Text('Element error: $err')),
-            );
-          },
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (err, stack) => Center(child: Text('Node error: $err')),
+    final lines = gridLinesAsync.value ?? const <GridLine>[];
+    final nodes = nodesAsync.value ?? const <Node>[];
+    final elements = elementsAsync.value ?? const <model.Element>[];
+    final sectionMap = sectionsAsync.when(
+      data: (sections) => {for (final s in sections) s.id: s.name},
+      loading: () => <String, String>{},
+      error: (err, stack) => <String, String>{},
+    );
+
+    if (gridLinesAsync.hasError || nodesAsync.hasError || elementsAsync.hasError) {
+      return Center(
+        child: Text(
+          'Canvas data error. Check console for details.',
+          style: TextStyle(color: Theme.of(context).colorScheme.error),
+        ),
+      );
+    }
+
+    return GestureDetector(
+      onTapDown: (details) => _handleTap(details, lines, nodes, elements, activeLevelId),
+      onPanStart: (details) => _handlePanStart(details, nodes, activeLevelId),
+      onPanUpdate: (details) => _handlePanUpdate(details, lines, nodes, activeLevelId),
+      onPanEnd: (details) => _handlePanEnd(details, nodes),
+      onSecondaryTapDown: (details) async {
+        if (selection.elementIds.isEmpty) return;
+        final result = await showMenu<String>(
+          context: context,
+          position: RelativeRect.fromLTRB(
+            details.globalPosition.dx,
+            details.globalPosition.dy,
+            details.globalPosition.dx,
+            details.globalPosition.dy,
+          ),
+          items: const [
+            PopupMenuItem(value: 'delete', child: Text('Delete Selected Elements')),
+          ],
         );
+        if (result == 'delete') {
+          for (final id in selection.elementIds) {
+            final target = elements.firstWhere(
+              (e) => e.id == id,
+              orElse: () => const model.Element(
+                id: '',
+                levelId: '',
+                type: model.ElementType.beam,
+                startNodeId: '',
+                endNodeId: '',
+                tag: null,
+                remarks: null,
+                section: null,
+                material: null,
+                width: null,
+                height: null,
+                thickness: null,
+              ),
+            );
+            if (target.id.isEmpty) continue;
+            await ref.read(historyProvider).execute(
+                  DeleteElementCommand(
+                    ref.read(elementRepositoryProvider),
+                    widget.projectId,
+                    target,
+                  ),
+                );
+          }
+          ref.read(selectionProvider.notifier).clear();
+        }
       },
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (err, stack) => Center(child: Text('Grid error: $err')),
+      onLongPressStart: (details) async {
+        if (selection.elementIds.isEmpty) return;
+        final result = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+          title: const Text('Delete elements?'),
+          content: Text('This will remove ${selection.elementIds.length} element(s).'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Delete')),
+          ],
+        ),
+        );
+        if (result == true) {
+          for (final id in selection.elementIds) {
+            final target = elements.firstWhere(
+              (e) => e.id == id,
+              orElse: () => const model.Element(
+                id: '',
+                levelId: '',
+                type: model.ElementType.beam,
+                startNodeId: '',
+                endNodeId: '',
+                tag: null,
+                remarks: null,
+                section: null,
+                material: null,
+                width: null,
+                height: null,
+                thickness: null,
+              ),
+            );
+            if (target.id.isEmpty) continue;
+            await ref.read(historyProvider).execute(
+                  DeleteElementCommand(
+                    ref.read(elementRepositoryProvider),
+                    widget.projectId,
+                    target,
+                  ),
+                );
+          }
+          ref.read(selectionProvider.notifier).clear();
+        }
+      },
+      child: InteractiveViewer(
+        transformationController: _controller,
+        minScale: 0.2,
+        maxScale: 5,
+        boundaryMargin: const EdgeInsets.all(1000),
+        child: CustomPaint(
+          size: const Size(2000, 2000),
+          painter: GridPainter(
+            lines: lines,
+            nodes: nodes,
+            elements: elements,
+            pendingBeamStartId: _pendingBeamStartId,
+            pendingWallStartId: _pendingWallStartId,
+            selection: selection,
+            sectionNames: sectionMap,
+            filter: filter,
+          ),
+        ),
+      ),
     );
   }
 }
@@ -613,43 +606,40 @@ class GridPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
     final gridPaint = Paint()
-      ..color = Colors.black87
-      ..strokeWidth = 1.5;
+      ..color = Colors.black54
+      ..strokeWidth = 1.0;
 
-    final axisPaint = Paint()
-      ..color = Colors.black87
-      ..strokeWidth = 2.5;
-
-    // Draw axes
-    canvas.drawLine(Offset(0, center.dy), Offset(size.width, center.dy), axisPaint);
-    canvas.drawLine(Offset(center.dx, 0), Offset(center.dx, size.height), axisPaint);
-    _drawAxisLabel(canvas, Offset(center.dx + 6, center.dy + 6), 'X');
-    _drawAxisLabel(canvas, Offset(center.dx + 6, center.dy + 22), 'Y');
-
-    const double labelMargin = 24;
+    const double circleRadius = 12.0;
+    const double labelMargin = circleRadius + 2;
 
     for (final line in lines) {
       final offset = line.position * unitScale;
       if (line.axisType == GridAxisType.horizontal) {
         final y = center.dy - offset;
-        _drawDashedLine(canvas, Offset(0, y), Offset(size.width, y), gridPaint);
+        _drawCenterLine(canvas, Offset(0, y), Offset(size.width, y), gridPaint);
         _drawGridLabel(
           canvas,
-          Offset(labelMargin, y),
-          Offset(labelMargin + 12, y),
-          line.label,
+          labelCenter: Offset(labelMargin, y),
+          lineStart: Offset(0, y),
+          radius: circleRadius,
+          text: line.label,
         );
       } else {
         final x = center.dx + offset;
-        _drawDashedLine(canvas, Offset(x, 0), Offset(x, size.height), gridPaint);
+        _drawCenterLine(canvas, Offset(x, labelMargin + circleRadius + 4), Offset(x, size.height), gridPaint);
         _drawGridLabel(
           canvas,
-          Offset(x, labelMargin),
-          Offset(x, labelMargin + 12),
-          line.label,
+          labelCenter: Offset(x, labelMargin),
+          lineStart: Offset(x, labelMargin + circleRadius + 4),
+          radius: circleRadius,
+          text: line.label,
         );
       }
     }
+
+    // Axis labels at far ends of the center lines
+    _drawAxisLabel(canvas, Offset(size.width - 24, center.dy - 18), 'X');
+    _drawAxisLabel(canvas, Offset(center.dx + 6, size.height - 20), 'Y');
 
     _drawSpacingDimensions(canvas, size, lines, center);
 
@@ -796,35 +786,52 @@ class GridPainter extends CustomPainter {
     textPainter.paint(canvas, offset);
   }
 
-  void _drawDashedLine(Canvas canvas, Offset start, Offset end, Paint paint) {
-    const double dash = 18;
-    const double gap = 10;
+  void _drawCenterLine(Canvas canvas, Offset start, Offset end, Paint paint) {
+    const double dashLong = 18;
+    const double gapLong = 6;
+    const double dashShort = 6;
+    const double gapShort = 6;
     final total = (end - start).distance;
     final direction = (end - start) / total;
-    double distance = 0;
+    final pattern = <double>[dashLong, gapLong, dashShort, gapShort];
+    final period = pattern.reduce((a, b) => a + b);
+    final mid = total / 2;
+    final offset = (period - (mid % period)) % period;
+    double distance = -offset;
+    int index = 0;
 
     while (distance < total) {
-      final p1 = start + direction * distance;
-      final p2 = start + direction * (distance + dash).clamp(0, total);
-      canvas.drawLine(p1, p2, paint);
-      distance += dash + gap;
+      final length = pattern[index % pattern.length];
+      if (index % 2 == 0) {
+        final p1 = start + direction * distance;
+        final p2 = start + direction * (distance + length).clamp(0, total);
+        if (distance + length > 0) {
+          canvas.drawLine(p1, p2, paint);
+        }
+      }
+      distance += length;
+      index++;
     }
   }
 
-  void _drawGridLabel(Canvas canvas, Offset labelPos, Offset linePos, String text) {
+  void _drawGridLabel(Canvas canvas, {required Offset labelCenter, required Offset lineStart, required double radius, required String text}) {
     final circlePaint = Paint()..color = Colors.white;
     final borderPaint = Paint()
       ..color = Colors.black87
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
 
-    // Leader line
-    canvas.drawLine(labelPos, linePos, borderPaint);
+    final dir = (labelCenter - lineStart);
+    final len = dir.distance;
+    if (len > radius + 2) {
+      final unit = dir / len;
+      final lineEnd = labelCenter - unit * radius;
+      canvas.drawLine(lineStart, lineEnd, borderPaint);
+    }
 
     // Circle
-    const radius = 12.0;
-    canvas.drawCircle(labelPos, radius, circlePaint);
-    canvas.drawCircle(labelPos, radius, borderPaint);
+    canvas.drawCircle(labelCenter, radius, circlePaint);
+    canvas.drawCircle(labelCenter, radius, borderPaint);
 
     final textPainter = TextPainter(
       text: TextSpan(
@@ -834,7 +841,7 @@ class GridPainter extends CustomPainter {
       textDirection: TextDirection.ltr,
       textAlign: TextAlign.center,
     )..layout();
-    final offset = labelPos - Offset(textPainter.width / 2, textPainter.height / 2);
+    final offset = labelCenter - Offset(textPainter.width / 2, textPainter.height / 2);
     textPainter.paint(canvas, offset);
   }
 

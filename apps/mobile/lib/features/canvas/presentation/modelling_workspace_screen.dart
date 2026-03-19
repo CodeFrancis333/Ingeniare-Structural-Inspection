@@ -63,49 +63,86 @@ class ModellingWorkspaceScreen extends ConsumerWidget {
           const SizedBox(width: 12),
         ],
       ),
-      body: Row(
-        children: [
-          SizedBox(
-            width: 280,
-            child: ListView(
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final isCompact = constraints.maxWidth < 900;
+
+          final leftPanel = ListView(
+            children: [
+              const ListTile(
+                title: Text('Project Tree'),
+                subtitle: Text('Project structure here'),
+              ),
+              LevelsPanel(projectId: projectId),
+              GridsPanel(projectId: projectId),
+              MaterialsPanel(projectId: projectId),
+              SectionsPanel(projectId: projectId),
+            ],
+          );
+
+          final rightPanel = ListView(
+            children: [
+              PropertiesPanel(projectId: projectId),
+              const Divider(height: 1),
+              InspectionPanel(projectId: projectId),
+              const Divider(height: 1),
+              ListTile(
+                title: const Text('Active tool'),
+                subtitle: Text(toolMode.name),
+              ),
+            ],
+          );
+
+          final canvas = Container(
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+            child: viewMode == ViewMode.plan2d
+                ? CanvasViewport(projectId: projectId)
+                : Canvas3DPreview(projectId: projectId),
+          );
+
+          if (isCompact) {
+            return Column(
               children: [
-                const ListTile(
-                  title: Text('Project Tree'),
-                  subtitle: Text('Project structure here'),
-                ),
-                LevelsPanel(projectId: projectId),
-                GridsPanel(projectId: projectId),
-                MaterialsPanel(projectId: projectId),
-                SectionsPanel(projectId: projectId),
-              ],
-            ),
-          ),
-          const VerticalDivider(width: 1),
-          Expanded(
-            child: Container(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              child: viewMode == ViewMode.plan2d
-                  ? CanvasViewport(projectId: projectId)
-                  : const Canvas3DPreview(),
-            ),
-          ),
-          const VerticalDivider(width: 1),
-          SizedBox(
-            width: 320,
-            child: ListView(
-              children: [
-                PropertiesPanel(projectId: projectId),
-                const Divider(height: 1),
-                InspectionPanel(projectId: projectId),
-                const Divider(height: 1),
-                ListTile(
-                  title: const Text('Active tool'),
-                  subtitle: Text(toolMode.name),
+                Expanded(child: canvas),
+                SizedBox(
+                  height: 280,
+                  child: DefaultTabController(
+                    length: 2,
+                    child: Column(
+                      children: [
+                        const Divider(height: 1),
+                        const TabBar(
+                          tabs: [
+                            Tab(text: 'Project'),
+                            Tab(text: 'Details'),
+                          ],
+                        ),
+                        Expanded(
+                          child: TabBarView(
+                            children: [
+                              leftPanel,
+                              rightPanel,
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ],
-            ),
-          ),
-        ],
+            );
+          }
+
+          return Row(
+            children: [
+              SizedBox(width: 280, child: leftPanel),
+              const VerticalDivider(width: 1),
+              Expanded(child: canvas),
+              const VerticalDivider(width: 1),
+              SizedBox(width: 320, child: rightPanel),
+            ],
+          );
+        },
       ),
       bottomNavigationBar: BottomAppBar(
         child: SizedBox(
