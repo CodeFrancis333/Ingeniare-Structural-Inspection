@@ -1,8 +1,9 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:archive/archive.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../elements/domain/element.dart';
@@ -34,25 +35,36 @@ Future<String?> exportSmod({
     'units': project.units,
   };
 
-  final projectJson = jsonEncode(project.toJson());
-  final levelsJson = jsonEncode(levels.map((l) => l.toJson()).toList());
-  final gridsJson = jsonEncode(grids.map((g) => g.toJson()).toList());
-  final materialsJson = jsonEncode(materials.map((m) => m.toJson()).toList());
-  final sectionsJson = jsonEncode(sections.map((s) => s.toJson()).toList());
-  final nodesJson = jsonEncode(nodes.map((n) => n.toJson()).toList());
-  final elementsJson = jsonEncode(elements.map((e) => e.toJson()).toList());
-  final inspectionsJson = jsonEncode(inspections.map((i) => i.toJson()).toList());
-
   final archive = Archive()
     ..addFile(ArchiveFile('manifest.json', 0, utf8.encode(jsonEncode(manifest))))
-    ..addFile(ArchiveFile('project.json', 0, utf8.encode(projectJson)))
-    ..addFile(ArchiveFile('levels.json', 0, utf8.encode(levelsJson)))
-    ..addFile(ArchiveFile('grids.json', 0, utf8.encode(gridsJson)))
-    ..addFile(ArchiveFile('materials.json', 0, utf8.encode(materialsJson)))
-    ..addFile(ArchiveFile('sections.json', 0, utf8.encode(sectionsJson)))
-    ..addFile(ArchiveFile('nodes.json', 0, utf8.encode(nodesJson)))
-    ..addFile(ArchiveFile('elements.json', 0, utf8.encode(elementsJson)))
-    ..addFile(ArchiveFile('inspections.json', 0, utf8.encode(inspectionsJson)));
+    ..addFile(ArchiveFile('project.json', 0, utf8.encode(jsonEncode(project.toJson()))))
+    ..addFile(ArchiveFile('levels.json', 0, utf8.encode(jsonEncode(levels.map((l) => l.toJson()).toList()))))
+    ..addFile(ArchiveFile('grids.json', 0, utf8.encode(jsonEncode(grids.map((g) => g.toJson()).toList()))))
+    ..addFile(ArchiveFile('materials.json', 0, utf8.encode(jsonEncode(materials.map((m) => m.toJson()).toList()))))
+    ..addFile(ArchiveFile('sections.json', 0, utf8.encode(jsonEncode(sections.map((s) => s.toJson()).toList()))))
+    ..addFile(ArchiveFile('nodes.json', 0, utf8.encode(jsonEncode(nodes.map((n) => n.toJson()).toList()))))
+    ..addFile(ArchiveFile('elements.json', 0, utf8.encode(jsonEncode(elements.map((e) => e.toJson()).toList()))));
+
+  final exportedInspections = <Map<String, dynamic>>[];
+  for (final inspection in inspections) {
+    String? exportedPhotoPath;
+    final sourcePath = inspection.photoPath;
+    if (sourcePath != null && sourcePath.isNotEmpty) {
+      final sourceFile = File(sourcePath);
+      if (await sourceFile.exists()) {
+        final relativePath = p.join('attachments', inspection.id, p.basename(sourcePath));
+        final bytes = await sourceFile.readAsBytes();
+        archive.addFile(ArchiveFile(relativePath, bytes.length, bytes));
+        exportedPhotoPath = relativePath.replaceAll('\\', '/');
+      }
+    }
+
+    exportedInspections.add(
+      inspection.copyWith(photoPath: exportedPhotoPath).toJson(),
+    );
+  }
+
+  archive.addFile(ArchiveFile('inspections.json', 0, utf8.encode(jsonEncode(exportedInspections))));
 
   final bytes = ZipEncoder().encode(archive);
   if (bytes == null) return null;

@@ -1,19 +1,21 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:archive/archive.dart';
 import 'package:file_picker/file_picker.dart';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 
+import '../../core/providers.dart';
 import '../elements/domain/element.dart';
 import '../grids/domain/grid_line.dart';
+import '../inspections/domain/inspection.dart';
 import '../levels/domain/level.dart';
 import '../materials/domain/material.dart';
 import '../nodes/domain/node.dart';
 import '../sections/domain/section.dart';
-import '../../core/providers.dart';
-import '../inspections/domain/inspection.dart';
+import '../levels/presentation/active_level_provider.dart';
+import 'smod_paths.dart';
 
 Future<bool> importSmod({required String projectId, required WidgetRef ref}) async {
   final result = await FilePicker.platform.pickFiles(
@@ -30,16 +32,38 @@ Future<bool> importSmod({required String projectId, required WidgetRef ref}) asy
 
   final archive = ZipDecoder().decodeBytes(bytes);
 
+  ArchiveFile? findArchiveFile(String name) {
+    for (final entry in archive.files) {
+      if (entry.name == name) return entry;
+    }
+    return null;
+  }
+
+  Map<String, dynamic>? readObject(String name) {
+    final entry = findArchiveFile(name);
+    if (entry == null) return null;
+    final content = utf8.decode(entry.content as List<int>);
+    final decoded = jsonDecode(content);
+    return decoded is Map ? decoded.cast<String, dynamic>() : null;
+  }
+
   List<Map<String, dynamic>> readList(String name) {
-    final file = archive.files.firstWhere((f) => f.name == name, orElse: () => ArchiveFile.noCompress('', 0, []));
-    if (file.name.isEmpty) return <Map<String, dynamic>>[];
-    final content = utf8.decode(file.content as List<int>);
+    final entry = findArchiveFile(name);
+    if (entry == null) return <Map<String, dynamic>>[];
+    final content = utf8.decode(entry.content as List<int>);
     final list = jsonDecode(content);
     if (list is List) {
       return list.map((e) => (e as Map).cast<String, dynamic>()).toList();
     }
     return <Map<String, dynamic>>[];
   }
+
+  final manifest = readObject('manifest.json');
+  final projectJson = readObject('project.json');
+  if (manifest == null || projectJson == null) return false;
+  if (manifest['format'] != 'SMOD') return false;
+  final formatVersion = manifest['format_version'] as String?;
+  if (formatVersion == null || !formatVersion.startsWith('1.')) return false;
 
   final levels = readList('levels.json');
   final grids = readList('grids.json');
@@ -48,6 +72,19 @@ Future<bool> importSmod({required String projectId, required WidgetRef ref}) asy
   final nodes = readList('nodes.json');
   final elements = readList('elements.json');
   final inspections = readList('inspections.json');
+
+  final projectRepo = ref.read(projectRepositoryProvider);
+  final existingProject = await projectRepo.getById(projectId);
+  if (existingProject == null) return false;
+
+  final db = ref.read(appDatabaseProvider);
+  await db.clearProjectData(projectId);
+
+  final attachmentsDir = await projectAttachmentsDirectory(projectId);
+  if (await attachmentsDir.exists()) {
+    await attachmentsDir.delete(recursive: true);
+  }
+  await attachmentsDir.create(recursive: true);
 
   for (final l in levels) {
     final level = Level(
@@ -130,16 +167,48 @@ Future<bool> importSmod({required String projectId, required WidgetRef ref}) asy
   }
 
   for (final i in inspections) {
+    final relativePhotoPath = i['photo_path'] as String?;
+    String? localPhotoPath;
+    if (relativePhotoPath != null && relativePhotoPath.isNotEmpty) {
+      final archiveEntry = findArchiveFile(relativePhotoPath);
+      if (archiveEntry != null) {
+        final destination = File(p.join(attachmentsDir.path, relativePhotoPath.replaceFirst('attachments/', '')));
+        await destination.parent.create(recursive: true);
+        await destination.writeAsBytes((archiveEntry.content as List<int>), flush: true);
+        localPhotoPath = destination.path;
+      }
+    }
+
     final inspection = Inspection(
       id: i['id'] as String,
       elementId: i['element_id'] as String,
       condition: i['condition'] as String? ?? '',
       severity: i['severity'] as String? ?? '',
       notes: i['notes'] as String? ?? '',
-      photoPath: i['photo_path'] as String?,
+      photoPath: localPhotoPath,
     );
     await ref.read(inspectionRepositoryProvider).upsert(inspection, projectId);
   }
+
+  final importedCreatedAt = DateTime.tryParse(projectJson['created_at'] as String? ?? '');
+  final importedUpdatedAt = DateTime.tryParse(projectJson['updated_at'] as String? ?? '');
+  final importedActiveLevelId = projectJson['active_level_id'] as String?;
+  final validActiveLevelId = levels.any((l) => l['id'] == importedActiveLevelId)
+      ? importedActiveLevelId
+      : (levels.isNotEmpty ? levels.first['id'] as String : null);
+
+  final updatedProject = existingProject.copyWith(
+    name: (projectJson['name'] as String?) ?? existingProject.name,
+    location: projectJson['location'] as String?,
+    client: projectJson['client'] as String?,
+    structureType: projectJson['structure_type'] as String?,
+    units: (projectJson['units'] as String?) ?? existingProject.units,
+    createdAt: importedCreatedAt ?? existingProject.createdAt,
+    updatedAt: importedUpdatedAt ?? DateTime.now(),
+    activeLevelId: validActiveLevelId,
+  );
+  await projectRepo.update(updatedProject);
+  ref.read(activeLevelIdProvider(projectId).notifier).state = validActiveLevelId;
 
   return true;
 }

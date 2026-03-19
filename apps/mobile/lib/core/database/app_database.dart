@@ -297,4 +297,23 @@ class AppDatabase extends _$AppDatabase {
   Future<void> insertInspection(InspectionsCompanion entry) {
     return into(inspections).insertOnConflictUpdate(entry);
   }
+
+  Future<void> deleteInspection(String id, String projectId) {
+    return (delete(inspections)
+          ..where((tbl) => tbl.projectId.equals(projectId))
+          ..where((tbl) => tbl.id.equals(id)))
+        .go();
+  }
+
+  Future<void> clearProjectData(String projectId) {
+    return transaction(() async {
+      await (delete(inspections)..where((tbl) => tbl.projectId.equals(projectId))).go();
+      await (delete(elements)..where((tbl) => tbl.projectId.equals(projectId))).go();
+      await (delete(nodes)..where((tbl) => tbl.projectId.equals(projectId))).go();
+      await (delete(gridLines)..where((tbl) => tbl.projectId.equals(projectId))).go();
+      await (delete(levels)..where((tbl) => tbl.projectId.equals(projectId))).go();
+      await (delete(sections)..where((tbl) => tbl.projectId.equals(projectId))).go();
+      await (delete(materials)..where((tbl) => tbl.projectId.equals(projectId))).go();
+    });
+  }
 }

@@ -51,7 +51,7 @@ class ExportButton extends ConsumerWidget {
           allInspections.addAll(inspections);
         }
 
-        await exportSmod(
+        final exportedPath = await exportSmod(
           project: project,
           levels: levels,
           grids: _dedupeGrids(grids),
@@ -62,7 +62,9 @@ class ExportButton extends ConsumerWidget {
           inspections: allInspections,
         );
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Export complete')));
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(exportedPath == null ? 'Export cancelled' : 'Export complete')),
+          );
         }
       },
     );

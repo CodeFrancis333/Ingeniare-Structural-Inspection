@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers.dart';
@@ -9,10 +9,10 @@ import '../../nodes/domain/node.dart';
 import '../../nodes/presentation/nodes_provider.dart';
 import '../../sections/presentation/sections_provider.dart';
 import '../../materials/presentation/materials_provider.dart';
-import '../presentation/selection_provider.dart';
 import '../domain/commands.dart';
 import 'element_filter_provider.dart';
 import 'history_provider.dart';
+import 'selection_provider.dart';
 import 'snap_provider.dart';
 
 class PropertiesPanel extends ConsumerStatefulWidget {
@@ -32,6 +32,7 @@ class _PropertiesPanelState extends ConsumerState<PropertiesPanel> {
   final _thicknessController = TextEditingController();
   String? _selectedSectionId;
   String? _selectedMaterialId;
+  String? _boundElementId;
 
   String _elementTitle(model.ElementType type) {
     switch (type) {
@@ -55,6 +56,35 @@ class _PropertiesPanelState extends ConsumerState<PropertiesPanel> {
     }
   }
 
+  double? _parseNullableNumber(String value) {
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) return null;
+    return double.tryParse(trimmed);
+  }
+
+  void _clearBoundElement() {
+    _boundElementId = null;
+    _tagController.clear();
+    _remarksController.clear();
+    _widthController.clear();
+    _heightController.clear();
+    _thicknessController.clear();
+    _selectedSectionId = null;
+    _selectedMaterialId = null;
+  }
+
+  void _bindElement(model.Element element) {
+    if (_boundElementId == element.id) return;
+    _boundElementId = element.id;
+    _tagController.text = element.tag ?? '';
+    _remarksController.text = element.remarks ?? '';
+    _widthController.text = element.width?.toStringAsFixed(2) ?? '';
+    _heightController.text = element.height?.toStringAsFixed(2) ?? '';
+    _thicknessController.text = element.thickness?.toStringAsFixed(2) ?? '';
+    _selectedSectionId = element.section;
+    _selectedMaterialId = element.material;
+  }
+
   @override
   void dispose() {
     _tagController.dispose();
@@ -72,6 +102,7 @@ class _PropertiesPanelState extends ConsumerState<PropertiesPanel> {
     final snapEnabled = ref.watch(snapEnabledProvider);
 
     if (activeLevelId == null) {
+      _clearBoundElement();
       return const ListTile(
         title: Text('Properties'),
         subtitle: Text('Select an active level'),
@@ -88,6 +119,7 @@ class _PropertiesPanelState extends ConsumerState<PropertiesPanel> {
         return elementsAsync.when(
           data: (elements) {
             if (selection.hasSingleNode) {
+              _clearBoundElement();
               final node = nodes.firstWhere(
                 (n) => n.id == selection.singleNodeId,
                 orElse: () => const Node(id: '', levelId: '', x: 0, y: 0),
@@ -95,6 +127,11 @@ class _PropertiesPanelState extends ConsumerState<PropertiesPanel> {
               if (node.id.isEmpty) {
                 return const ListTile(title: Text('Properties'), subtitle: Text('Node not found'));
               }
+
+              final connectedElements = elements
+                  .where((element) => element.startNodeId == node.id || element.endNodeId == node.id)
+                  .toList(growable: false);
+
               return Column(
                 children: [
                   ListTile(
@@ -116,12 +153,15 @@ class _PropertiesPanelState extends ConsumerState<PropertiesPanel> {
                       );
                       if (confirmed != true) return;
 
-                      for (final element in elements) {
-                        if (element.startNodeId == node.id || element.endNodeId == node.id) {
-                          await ref.read(elementRepositoryProvider).delete(element.id, widget.projectId);
-                        }
-                      }
-                      await ref.read(nodeRepositoryProvider).delete(node.id, widget.projectId);
+                      await ref.read(historyProvider).execute(
+                            DeleteNodeCommand(
+                              ref.read(nodeRepositoryProvider),
+                              ref.read(elementRepositoryProvider),
+                              widget.projectId,
+                              node,
+                              connectedElements,
+                            ),
+                          );
                       ref.read(selectionProvider.notifier).clear();
                     },
                     icon: const Icon(Icons.delete_outline),
@@ -150,16 +190,11 @@ class _PropertiesPanelState extends ConsumerState<PropertiesPanel> {
                 ),
               );
               if (element.id.isEmpty) {
+                _clearBoundElement();
                 return const ListTile(title: Text('Properties'), subtitle: Text('Element not found'));
               }
 
-              _tagController.text = element.tag ?? '';
-              _remarksController.text = element.remarks ?? '';
-              _widthController.text = element.width?.toStringAsFixed(2) ?? '';
-              _heightController.text = element.height?.toStringAsFixed(2) ?? '';
-              _thicknessController.text = element.thickness?.toStringAsFixed(2) ?? '';
-              _selectedSectionId ??= element.section;
-              _selectedMaterialId ??= element.material;
+              _bindElement(element);
 
               return Padding(
                 padding: const EdgeInsets.all(12),
@@ -180,11 +215,8 @@ class _PropertiesPanelState extends ConsumerState<PropertiesPanel> {
                     ),
                     sectionsAsync.when(
                       data: (sections) {
-                        final allowed = sections.where(
-                          (s) => s.category == _elementCategory(element.type),
-                        ).toList();
-                        if (_selectedSectionId != null &&
-                            !allowed.any((s) => s.id == _selectedSectionId)) {
+                        final allowed = sections.where((s) => s.category == _elementCategory(element.type)).toList();
+                        if (_selectedSectionId != null && !allowed.any((s) => s.id == _selectedSectionId)) {
                           _selectedSectionId = null;
                         }
                         if (allowed.isEmpty) {
@@ -196,12 +228,13 @@ class _PropertiesPanelState extends ConsumerState<PropertiesPanel> {
                             ),
                           );
                         }
-                        return DropdownButtonFormField<String>(
+                        return DropdownButtonFormField<String?>(
+                          key: ValueKey('section-${element.id}'),
                           initialValue: _selectedSectionId,
                           decoration: const InputDecoration(labelText: 'Section'),
                           items: [
-                            for (final s in allowed)
-                              DropdownMenuItem(value: s.id, child: Text(s.name)),
+                            const DropdownMenuItem<String?>(value: null, child: Text('None')),
+                            for (final s in allowed) DropdownMenuItem<String?>(value: s.id, child: Text(s.name)),
                           ],
                           onChanged: (value) {
                             setState(() => _selectedSectionId = value);
@@ -213,12 +246,13 @@ class _PropertiesPanelState extends ConsumerState<PropertiesPanel> {
                     ),
                     materialsAsync.when(
                       data: (materials) {
-                        return DropdownButtonFormField<String>(
+                        return DropdownButtonFormField<String?>(
+                          key: ValueKey('material-${element.id}'),
                           initialValue: _selectedMaterialId,
                           decoration: const InputDecoration(labelText: 'Material'),
                           items: [
-                            for (final m in materials)
-                              DropdownMenuItem(value: m.id, child: Text(m.name)),
+                            const DropdownMenuItem<String?>(value: null, child: Text('None')),
+                            for (final m in materials) DropdownMenuItem<String?>(value: m.id, child: Text(m.name)),
                           ],
                           onChanged: (value) {
                             setState(() => _selectedMaterialId = value);
@@ -264,28 +298,36 @@ class _PropertiesPanelState extends ConsumerState<PropertiesPanel> {
                         if (_selectedSectionId != null) {
                           final sections = await ref.read(sectionsProvider(widget.projectId).future);
                           final selected = sections.where((s) => s.id == _selectedSectionId).toList();
-                          if (selected.isNotEmpty) {
-                            final section = selected.first;
-                            if (section.category != _elementCategory(element.type)) {
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Section category does not match element type')),
-                                );
-                              }
-                              return;
+                          if (selected.isNotEmpty && selected.first.category != _elementCategory(element.type)) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('Section category does not match element type')),
+                              );
                             }
+                            return;
                           }
                         }
+
                         final updated = element.copyWith(
                           tag: _tagController.text.trim().isEmpty ? null : _tagController.text.trim(),
                           remarks: _remarksController.text.trim().isEmpty ? null : _remarksController.text.trim(),
                           section: _selectedSectionId,
                           material: _selectedMaterialId,
-                          width: double.tryParse(_widthController.text.trim()),
-                          height: double.tryParse(_heightController.text.trim()),
-                          thickness: double.tryParse(_thicknessController.text.trim()),
+                          width: _parseNullableNumber(_widthController.text),
+                          height: _parseNullableNumber(_heightController.text),
+                          thickness: _parseNullableNumber(_thicknessController.text),
                         );
-                        await ref.read(elementRepositoryProvider).update(updated, widget.projectId);
+
+                        await ref.read(historyProvider).execute(
+                              UpdateElementCommand(
+                                ref.read(elementRepositoryProvider),
+                                widget.projectId,
+                                element,
+                                updated,
+                              ),
+                            );
+                        _boundElementId = null;
+                        _bindElement(updated);
                       },
                       child: const Text('Save Properties'),
                     ),
@@ -308,6 +350,8 @@ class _PropertiesPanelState extends ConsumerState<PropertiesPanel> {
                 ),
               );
             }
+
+            _clearBoundElement();
 
             if (selection.elementIds.length > 1) {
               return ListTile(

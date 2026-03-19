@@ -39,4 +39,9 @@ class DriftInspectionRepository implements InspectionRepository {
       ),
     );
   }
+
+  @override
+  Future<void> delete(String id, String projectId) {
+    return _db.deleteInspection(id, projectId);
+  }
 }

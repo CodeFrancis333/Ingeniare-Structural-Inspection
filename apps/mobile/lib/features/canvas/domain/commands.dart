@@ -1,6 +1,8 @@
-﻿import '../../../core/undo/undo_command.dart';
+import '../../../core/undo/undo_command.dart';
 import '../../elements/data/element_repository.dart';
 import '../../elements/domain/element.dart';
+import '../../inspections/data/inspection_repository.dart';
+import '../../inspections/domain/inspection.dart';
 import '../../nodes/data/node_repository.dart';
 import '../../nodes/domain/node.dart';
 
@@ -33,6 +35,33 @@ class MoveNodeCommand implements UndoCommand {
   Future<void> undo() => repo.update(from, projectId);
 }
 
+class DeleteNodeCommand implements UndoCommand {
+  DeleteNodeCommand(
+    this.nodeRepo,
+    this.elementRepo,
+    this.projectId,
+    this.node,
+    this.connectedElements,
+  );
+
+  final NodeRepository nodeRepo;
+  final ElementRepository elementRepo;
+  final String projectId;
+  final Node node;
+  final List<Element> connectedElements;
+
+  @override
+  Future<void> execute() => nodeRepo.delete(node.id, projectId);
+
+  @override
+  Future<void> undo() async {
+    await nodeRepo.create(node, projectId);
+    for (final element in connectedElements) {
+      await elementRepo.create(element, projectId);
+    }
+  }
+}
+
 class AddElementCommand implements UndoCommand {
   AddElementCommand(this.repo, this.projectId, this.element);
 
@@ -47,6 +76,21 @@ class AddElementCommand implements UndoCommand {
   Future<void> undo() => repo.delete(element.id, projectId);
 }
 
+class UpdateElementCommand implements UndoCommand {
+  UpdateElementCommand(this.repo, this.projectId, this.from, this.to);
+
+  final ElementRepository repo;
+  final String projectId;
+  final Element from;
+  final Element to;
+
+  @override
+  Future<void> execute() => repo.update(to, projectId);
+
+  @override
+  Future<void> undo() => repo.update(from, projectId);
+}
+
 class DeleteElementCommand implements UndoCommand {
   DeleteElementCommand(this.repo, this.projectId, this.element);
 
@@ -59,4 +103,30 @@ class DeleteElementCommand implements UndoCommand {
 
   @override
   Future<void> undo() => repo.create(element, projectId);
+}
+
+class UpsertInspectionCommand implements UndoCommand {
+  UpsertInspectionCommand(
+    this.repo,
+    this.projectId,
+    this.after, {
+    this.before,
+  });
+
+  final InspectionRepository repo;
+  final String projectId;
+  final Inspection? before;
+  final Inspection after;
+
+  @override
+  Future<void> execute() => repo.upsert(after, projectId);
+
+  @override
+  Future<void> undo() async {
+    if (before == null) {
+      await repo.delete(after.id, projectId);
+      return;
+    }
+    await repo.upsert(before!, projectId);
+  }
 }

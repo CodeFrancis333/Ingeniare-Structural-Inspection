@@ -1,3 +1,5 @@
+const Object _elementNoChange = Object();
+
 enum ElementType { beam, column, wall }
 
 class Element {
@@ -30,13 +32,13 @@ class Element {
   });
 
   Element copyWith({
-    String? tag,
-    String? remarks,
-    String? section,
-    String? material,
-    double? width,
-    double? height,
-    double? thickness,
+    Object? tag = _elementNoChange,
+    Object? remarks = _elementNoChange,
+    Object? section = _elementNoChange,
+    Object? material = _elementNoChange,
+    Object? width = _elementNoChange,
+    Object? height = _elementNoChange,
+    Object? thickness = _elementNoChange,
   }) {
     return Element(
       id: id,
@@ -44,13 +46,13 @@ class Element {
       type: type,
       startNodeId: startNodeId,
       endNodeId: endNodeId,
-      tag: tag ?? this.tag,
-      remarks: remarks ?? this.remarks,
-      section: section ?? this.section,
-      material: material ?? this.material,
-      width: width ?? this.width,
-      height: height ?? this.height,
-      thickness: thickness ?? this.thickness,
+      tag: identical(tag, _elementNoChange) ? this.tag : tag as String?,
+      remarks: identical(remarks, _elementNoChange) ? this.remarks : remarks as String?,
+      section: identical(section, _elementNoChange) ? this.section : section as String?,
+      material: identical(material, _elementNoChange) ? this.material : material as String?,
+      width: identical(width, _elementNoChange) ? this.width : width as double?,
+      height: identical(height, _elementNoChange) ? this.height : height as double?,
+      thickness: identical(thickness, _elementNoChange) ? this.thickness : thickness as double?,
     );
   }
 

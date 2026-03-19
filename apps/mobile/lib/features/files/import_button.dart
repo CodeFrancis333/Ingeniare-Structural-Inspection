@@ -16,11 +16,9 @@ class ImportButton extends ConsumerWidget {
       onPressed: () async {
         final ok = await importSmod(projectId: projectId, ref: ref);
         if (!context.mounted) return;
-        if (ok) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Import complete')));
-        } else {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Import cancelled')));
-        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(ok ? 'Import complete' : 'Import failed or cancelled')),
+        );
       },
     );
   }

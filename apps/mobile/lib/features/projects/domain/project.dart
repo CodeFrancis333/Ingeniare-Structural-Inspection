@@ -1,4 +1,6 @@
-﻿class Project {
+const Object _projectNoChange = Object();
+
+class Project {
   final String id;
   final String name;
   final String? location;
@@ -24,24 +26,24 @@
   Project copyWith({
     String? id,
     String? name,
-    String? location,
-    String? client,
-    String? structureType,
+    Object? location = _projectNoChange,
+    Object? client = _projectNoChange,
+    Object? structureType = _projectNoChange,
     String? units,
     DateTime? createdAt,
     DateTime? updatedAt,
-    String? activeLevelId,
+    Object? activeLevelId = _projectNoChange,
   }) {
     return Project(
       id: id ?? this.id,
       name: name ?? this.name,
-      location: location ?? this.location,
-      client: client ?? this.client,
-      structureType: structureType ?? this.structureType,
+      location: identical(location, _projectNoChange) ? this.location : location as String?,
+      client: identical(client, _projectNoChange) ? this.client : client as String?,
+      structureType: identical(structureType, _projectNoChange) ? this.structureType : structureType as String?,
       units: units ?? this.units,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
-      activeLevelId: activeLevelId ?? this.activeLevelId,
+      activeLevelId: identical(activeLevelId, _projectNoChange) ? this.activeLevelId : activeLevelId as String?,
     );
   }
 

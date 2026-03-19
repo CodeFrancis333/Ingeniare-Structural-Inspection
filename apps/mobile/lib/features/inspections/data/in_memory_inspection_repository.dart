@@ -28,6 +28,12 @@ class InMemoryInspectionRepository implements InspectionRepository {
     }
     _controller.add(_rows.map((r) => r.inspection).toList(growable: false));
   }
+
+  @override
+  Future<void> delete(String id, String projectId) async {
+    _rows.removeWhere((r) => r.projectId == projectId && r.inspection.id == id);
+    _controller.add(_rows.map((r) => r.inspection).toList(growable: false));
+  }
 }
 
 class _Row {
