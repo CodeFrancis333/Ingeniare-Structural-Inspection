@@ -20,6 +20,9 @@ class DriftSectionRepository implements SectionRepository {
                 materialId: r.materialId,
                 width: r.width,
                 depth: r.depth,
+                sectionSource: r.sectionSource,
+                shapeType: r.shapeType,
+                metadata: Section.decodeMetadata(r.metadataJson),
               ))
           .toList(growable: false);
     });
@@ -36,6 +39,9 @@ class DriftSectionRepository implements SectionRepository {
         materialId: Value(section.materialId),
         width: Value(section.width),
         depth: Value(section.depth),
+        sectionSource: Value(section.sectionSource),
+        shapeType: Value(section.shapeType),
+        metadataJson: Value(section.metadataJson),
       ),
     );
   }

@@ -126,6 +126,9 @@ Future<bool> importSmod({required String projectId, required WidgetRef ref}) asy
       materialId: s['material_id'] as String? ?? '',
       width: (s['width'] as num?)?.toDouble(),
       depth: (s['depth'] as num?)?.toDouble(),
+      sectionSource: s['section_source'] as String? ?? 'user_defined',
+      shapeType: s['shape_type'] as String? ?? 'rectangular',
+      metadata: (s['metadata'] as Map?)?.cast<String, dynamic>(),
     );
     if (section.materialId.isNotEmpty) {
       await ref.read(sectionRepositoryProvider).create(section, projectId);
@@ -147,6 +150,8 @@ Future<bool> importSmod({required String projectId, required WidgetRef ref}) asy
     final elementType = switch (typeValue) {
       'column' => ElementType.column,
       'wall' => ElementType.wall,
+      'brace' => ElementType.brace,
+      'footing' => ElementType.footing,
       _ => ElementType.beam,
     };
     final element = Element(
@@ -162,6 +167,7 @@ Future<bool> importSmod({required String projectId, required WidgetRef ref}) asy
       width: (e['width'] as num?)?.toDouble(),
       height: (e['height'] as num?)?.toDouble(),
       thickness: (e['thickness'] as num?)?.toDouble(),
+      betaAngle: (e['beta_angle'] as num?)?.toDouble(),
     );
     await ref.read(elementRepositoryProvider).create(element, projectId);
   }

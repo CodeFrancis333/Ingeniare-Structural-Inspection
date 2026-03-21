@@ -1,6 +1,26 @@
-﻿abstract class UndoCommand {
+abstract class UndoCommand {
   Future<void> execute();
   Future<void> undo();
+}
+
+class CompositeUndoCommand implements UndoCommand {
+  CompositeUndoCommand(this.commands);
+
+  final List<UndoCommand> commands;
+
+  @override
+  Future<void> execute() async {
+    for (final command in commands) {
+      await command.execute();
+    }
+  }
+
+  @override
+  Future<void> undo() async {
+    for (final command in commands.reversed) {
+      await command.undo();
+    }
+  }
 }
 
 class HistoryController {

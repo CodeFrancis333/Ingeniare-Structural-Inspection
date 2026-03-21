@@ -48,6 +48,7 @@ class DriftElementRepository implements ElementRepository {
       width: row.width,
       height: row.height,
       thickness: row.thickness,
+      betaAngle: row.betaAngle,
     );
   }
 
@@ -66,6 +67,7 @@ class DriftElementRepository implements ElementRepository {
       width: Value(element.width),
       height: Value(element.height),
       thickness: Value(element.thickness),
+      betaAngle: Value(element.betaAngle),
     );
   }
 }

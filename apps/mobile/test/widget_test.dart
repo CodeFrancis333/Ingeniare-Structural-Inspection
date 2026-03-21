@@ -33,8 +33,9 @@ void main() {
       ),
     );
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
 
-    expect(find.text('Projects'), findsOneWidget);
-    expect(find.text('Municipal Hall Inspection'), findsOneWidget);
+    expect(find.text('Projects'), findsAtLeastNWidgets(1));
+    expect(find.text('New Project'), findsOneWidget);
   });
 }

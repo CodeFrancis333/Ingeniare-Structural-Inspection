@@ -1827,6 +1827,17 @@ class $ElementsTable extends Elements
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _betaAngleMeta = const VerificationMeta(
+    'betaAngle',
+  );
+  @override
+  late final GeneratedColumn<double> betaAngle = GeneratedColumn<double>(
+    'beta_angle',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1842,6 +1853,7 @@ class $ElementsTable extends Elements
     width,
     height,
     thickness,
+    betaAngle,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1945,6 +1957,12 @@ class $ElementsTable extends Elements
         thickness.isAcceptableOrUnknown(data['thickness']!, _thicknessMeta),
       );
     }
+    if (data.containsKey('beta_angle')) {
+      context.handle(
+        _betaAngleMeta,
+        betaAngle.isAcceptableOrUnknown(data['beta_angle']!, _betaAngleMeta),
+      );
+    }
     return context;
   }
 
@@ -2006,6 +2024,10 @@ class $ElementsTable extends Elements
         DriftSqlType.double,
         data['${effectivePrefix}thickness'],
       ),
+      betaAngle: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}beta_angle'],
+      ),
     );
   }
 
@@ -2029,6 +2051,7 @@ class ElementRow extends DataClass implements Insertable<ElementRow> {
   final double? width;
   final double? height;
   final double? thickness;
+  final double? betaAngle;
   const ElementRow({
     required this.id,
     required this.projectId,
@@ -2043,6 +2066,7 @@ class ElementRow extends DataClass implements Insertable<ElementRow> {
     this.width,
     this.height,
     this.thickness,
+    this.betaAngle,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2074,6 +2098,9 @@ class ElementRow extends DataClass implements Insertable<ElementRow> {
     if (!nullToAbsent || thickness != null) {
       map['thickness'] = Variable<double>(thickness);
     }
+    if (!nullToAbsent || betaAngle != null) {
+      map['beta_angle'] = Variable<double>(betaAngle);
+    }
     return map;
   }
 
@@ -2104,6 +2131,9 @@ class ElementRow extends DataClass implements Insertable<ElementRow> {
       thickness: thickness == null && nullToAbsent
           ? const Value.absent()
           : Value(thickness),
+      betaAngle: betaAngle == null && nullToAbsent
+          ? const Value.absent()
+          : Value(betaAngle),
     );
   }
 
@@ -2126,6 +2156,7 @@ class ElementRow extends DataClass implements Insertable<ElementRow> {
       width: serializer.fromJson<double?>(json['width']),
       height: serializer.fromJson<double?>(json['height']),
       thickness: serializer.fromJson<double?>(json['thickness']),
+      betaAngle: serializer.fromJson<double?>(json['betaAngle']),
     );
   }
   @override
@@ -2145,6 +2176,7 @@ class ElementRow extends DataClass implements Insertable<ElementRow> {
       'width': serializer.toJson<double?>(width),
       'height': serializer.toJson<double?>(height),
       'thickness': serializer.toJson<double?>(thickness),
+      'betaAngle': serializer.toJson<double?>(betaAngle),
     };
   }
 
@@ -2162,6 +2194,7 @@ class ElementRow extends DataClass implements Insertable<ElementRow> {
     Value<double?> width = const Value.absent(),
     Value<double?> height = const Value.absent(),
     Value<double?> thickness = const Value.absent(),
+    Value<double?> betaAngle = const Value.absent(),
   }) => ElementRow(
     id: id ?? this.id,
     projectId: projectId ?? this.projectId,
@@ -2176,6 +2209,7 @@ class ElementRow extends DataClass implements Insertable<ElementRow> {
     width: width.present ? width.value : this.width,
     height: height.present ? height.value : this.height,
     thickness: thickness.present ? thickness.value : this.thickness,
+    betaAngle: betaAngle.present ? betaAngle.value : this.betaAngle,
   );
   ElementRow copyWithCompanion(ElementsCompanion data) {
     return ElementRow(
@@ -2194,6 +2228,7 @@ class ElementRow extends DataClass implements Insertable<ElementRow> {
       width: data.width.present ? data.width.value : this.width,
       height: data.height.present ? data.height.value : this.height,
       thickness: data.thickness.present ? data.thickness.value : this.thickness,
+      betaAngle: data.betaAngle.present ? data.betaAngle.value : this.betaAngle,
     );
   }
 
@@ -2212,7 +2247,8 @@ class ElementRow extends DataClass implements Insertable<ElementRow> {
           ..write('material: $material, ')
           ..write('width: $width, ')
           ..write('height: $height, ')
-          ..write('thickness: $thickness')
+          ..write('thickness: $thickness, ')
+          ..write('betaAngle: $betaAngle')
           ..write(')'))
         .toString();
   }
@@ -2232,6 +2268,7 @@ class ElementRow extends DataClass implements Insertable<ElementRow> {
     width,
     height,
     thickness,
+    betaAngle,
   );
   @override
   bool operator ==(Object other) =>
@@ -2249,7 +2286,8 @@ class ElementRow extends DataClass implements Insertable<ElementRow> {
           other.material == this.material &&
           other.width == this.width &&
           other.height == this.height &&
-          other.thickness == this.thickness);
+          other.thickness == this.thickness &&
+          other.betaAngle == this.betaAngle);
 }
 
 class ElementsCompanion extends UpdateCompanion<ElementRow> {
@@ -2266,6 +2304,7 @@ class ElementsCompanion extends UpdateCompanion<ElementRow> {
   final Value<double?> width;
   final Value<double?> height;
   final Value<double?> thickness;
+  final Value<double?> betaAngle;
   final Value<int> rowid;
   const ElementsCompanion({
     this.id = const Value.absent(),
@@ -2281,6 +2320,7 @@ class ElementsCompanion extends UpdateCompanion<ElementRow> {
     this.width = const Value.absent(),
     this.height = const Value.absent(),
     this.thickness = const Value.absent(),
+    this.betaAngle = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ElementsCompanion.insert({
@@ -2297,6 +2337,7 @@ class ElementsCompanion extends UpdateCompanion<ElementRow> {
     this.width = const Value.absent(),
     this.height = const Value.absent(),
     this.thickness = const Value.absent(),
+    this.betaAngle = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        projectId = Value(projectId),
@@ -2318,6 +2359,7 @@ class ElementsCompanion extends UpdateCompanion<ElementRow> {
     Expression<double>? width,
     Expression<double>? height,
     Expression<double>? thickness,
+    Expression<double>? betaAngle,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2334,6 +2376,7 @@ class ElementsCompanion extends UpdateCompanion<ElementRow> {
       if (width != null) 'width': width,
       if (height != null) 'height': height,
       if (thickness != null) 'thickness': thickness,
+      if (betaAngle != null) 'beta_angle': betaAngle,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2352,6 +2395,7 @@ class ElementsCompanion extends UpdateCompanion<ElementRow> {
     Value<double?>? width,
     Value<double?>? height,
     Value<double?>? thickness,
+    Value<double?>? betaAngle,
     Value<int>? rowid,
   }) {
     return ElementsCompanion(
@@ -2368,6 +2412,7 @@ class ElementsCompanion extends UpdateCompanion<ElementRow> {
       width: width ?? this.width,
       height: height ?? this.height,
       thickness: thickness ?? this.thickness,
+      betaAngle: betaAngle ?? this.betaAngle,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2414,6 +2459,9 @@ class ElementsCompanion extends UpdateCompanion<ElementRow> {
     if (thickness.present) {
       map['thickness'] = Variable<double>(thickness.value);
     }
+    if (betaAngle.present) {
+      map['beta_angle'] = Variable<double>(betaAngle.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2436,6 +2484,7 @@ class ElementsCompanion extends UpdateCompanion<ElementRow> {
           ..write('width: $width, ')
           ..write('height: $height, ')
           ..write('thickness: $thickness, ')
+          ..write('betaAngle: $betaAngle, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2868,6 +2917,41 @@ class $SectionsTable extends Sections
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _sectionSourceMeta = const VerificationMeta(
+    'sectionSource',
+  );
+  @override
+  late final GeneratedColumn<String> sectionSource = GeneratedColumn<String>(
+    'section_source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('user_defined'),
+  );
+  static const VerificationMeta _shapeTypeMeta = const VerificationMeta(
+    'shapeType',
+  );
+  @override
+  late final GeneratedColumn<String> shapeType = GeneratedColumn<String>(
+    'shape_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('rectangular'),
+  );
+  static const VerificationMeta _metadataJsonMeta = const VerificationMeta(
+    'metadataJson',
+  );
+  @override
+  late final GeneratedColumn<String> metadataJson = GeneratedColumn<String>(
+    'metadata_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2877,6 +2961,9 @@ class $SectionsTable extends Sections
     materialId,
     width,
     depth,
+    sectionSource,
+    shapeType,
+    metadataJson,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2939,6 +3026,30 @@ class $SectionsTable extends Sections
         depth.isAcceptableOrUnknown(data['depth']!, _depthMeta),
       );
     }
+    if (data.containsKey('section_source')) {
+      context.handle(
+        _sectionSourceMeta,
+        sectionSource.isAcceptableOrUnknown(
+          data['section_source']!,
+          _sectionSourceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('shape_type')) {
+      context.handle(
+        _shapeTypeMeta,
+        shapeType.isAcceptableOrUnknown(data['shape_type']!, _shapeTypeMeta),
+      );
+    }
+    if (data.containsKey('metadata_json')) {
+      context.handle(
+        _metadataJsonMeta,
+        metadataJson.isAcceptableOrUnknown(
+          data['metadata_json']!,
+          _metadataJsonMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -2976,6 +3087,18 @@ class $SectionsTable extends Sections
         DriftSqlType.double,
         data['${effectivePrefix}depth'],
       ),
+      sectionSource: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}section_source'],
+      )!,
+      shapeType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}shape_type'],
+      )!,
+      metadataJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}metadata_json'],
+      ),
     );
   }
 
@@ -2993,6 +3116,9 @@ class SectionRow extends DataClass implements Insertable<SectionRow> {
   final String materialId;
   final double? width;
   final double? depth;
+  final String sectionSource;
+  final String shapeType;
+  final String? metadataJson;
   const SectionRow({
     required this.id,
     required this.projectId,
@@ -3001,6 +3127,9 @@ class SectionRow extends DataClass implements Insertable<SectionRow> {
     required this.materialId,
     this.width,
     this.depth,
+    required this.sectionSource,
+    required this.shapeType,
+    this.metadataJson,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3015,6 +3144,11 @@ class SectionRow extends DataClass implements Insertable<SectionRow> {
     }
     if (!nullToAbsent || depth != null) {
       map['depth'] = Variable<double>(depth);
+    }
+    map['section_source'] = Variable<String>(sectionSource);
+    map['shape_type'] = Variable<String>(shapeType);
+    if (!nullToAbsent || metadataJson != null) {
+      map['metadata_json'] = Variable<String>(metadataJson);
     }
     return map;
   }
@@ -3032,6 +3166,11 @@ class SectionRow extends DataClass implements Insertable<SectionRow> {
       depth: depth == null && nullToAbsent
           ? const Value.absent()
           : Value(depth),
+      sectionSource: Value(sectionSource),
+      shapeType: Value(shapeType),
+      metadataJson: metadataJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(metadataJson),
     );
   }
 
@@ -3048,6 +3187,9 @@ class SectionRow extends DataClass implements Insertable<SectionRow> {
       materialId: serializer.fromJson<String>(json['materialId']),
       width: serializer.fromJson<double?>(json['width']),
       depth: serializer.fromJson<double?>(json['depth']),
+      sectionSource: serializer.fromJson<String>(json['sectionSource']),
+      shapeType: serializer.fromJson<String>(json['shapeType']),
+      metadataJson: serializer.fromJson<String?>(json['metadataJson']),
     );
   }
   @override
@@ -3061,6 +3203,9 @@ class SectionRow extends DataClass implements Insertable<SectionRow> {
       'materialId': serializer.toJson<String>(materialId),
       'width': serializer.toJson<double?>(width),
       'depth': serializer.toJson<double?>(depth),
+      'sectionSource': serializer.toJson<String>(sectionSource),
+      'shapeType': serializer.toJson<String>(shapeType),
+      'metadataJson': serializer.toJson<String?>(metadataJson),
     };
   }
 
@@ -3072,6 +3217,9 @@ class SectionRow extends DataClass implements Insertable<SectionRow> {
     String? materialId,
     Value<double?> width = const Value.absent(),
     Value<double?> depth = const Value.absent(),
+    String? sectionSource,
+    String? shapeType,
+    Value<String?> metadataJson = const Value.absent(),
   }) => SectionRow(
     id: id ?? this.id,
     projectId: projectId ?? this.projectId,
@@ -3080,6 +3228,9 @@ class SectionRow extends DataClass implements Insertable<SectionRow> {
     materialId: materialId ?? this.materialId,
     width: width.present ? width.value : this.width,
     depth: depth.present ? depth.value : this.depth,
+    sectionSource: sectionSource ?? this.sectionSource,
+    shapeType: shapeType ?? this.shapeType,
+    metadataJson: metadataJson.present ? metadataJson.value : this.metadataJson,
   );
   SectionRow copyWithCompanion(SectionsCompanion data) {
     return SectionRow(
@@ -3092,6 +3243,13 @@ class SectionRow extends DataClass implements Insertable<SectionRow> {
           : this.materialId,
       width: data.width.present ? data.width.value : this.width,
       depth: data.depth.present ? data.depth.value : this.depth,
+      sectionSource: data.sectionSource.present
+          ? data.sectionSource.value
+          : this.sectionSource,
+      shapeType: data.shapeType.present ? data.shapeType.value : this.shapeType,
+      metadataJson: data.metadataJson.present
+          ? data.metadataJson.value
+          : this.metadataJson,
     );
   }
 
@@ -3104,14 +3262,27 @@ class SectionRow extends DataClass implements Insertable<SectionRow> {
           ..write('category: $category, ')
           ..write('materialId: $materialId, ')
           ..write('width: $width, ')
-          ..write('depth: $depth')
+          ..write('depth: $depth, ')
+          ..write('sectionSource: $sectionSource, ')
+          ..write('shapeType: $shapeType, ')
+          ..write('metadataJson: $metadataJson')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, projectId, name, category, materialId, width, depth);
+  int get hashCode => Object.hash(
+    id,
+    projectId,
+    name,
+    category,
+    materialId,
+    width,
+    depth,
+    sectionSource,
+    shapeType,
+    metadataJson,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3122,7 +3293,10 @@ class SectionRow extends DataClass implements Insertable<SectionRow> {
           other.category == this.category &&
           other.materialId == this.materialId &&
           other.width == this.width &&
-          other.depth == this.depth);
+          other.depth == this.depth &&
+          other.sectionSource == this.sectionSource &&
+          other.shapeType == this.shapeType &&
+          other.metadataJson == this.metadataJson);
 }
 
 class SectionsCompanion extends UpdateCompanion<SectionRow> {
@@ -3133,6 +3307,9 @@ class SectionsCompanion extends UpdateCompanion<SectionRow> {
   final Value<String> materialId;
   final Value<double?> width;
   final Value<double?> depth;
+  final Value<String> sectionSource;
+  final Value<String> shapeType;
+  final Value<String?> metadataJson;
   final Value<int> rowid;
   const SectionsCompanion({
     this.id = const Value.absent(),
@@ -3142,6 +3319,9 @@ class SectionsCompanion extends UpdateCompanion<SectionRow> {
     this.materialId = const Value.absent(),
     this.width = const Value.absent(),
     this.depth = const Value.absent(),
+    this.sectionSource = const Value.absent(),
+    this.shapeType = const Value.absent(),
+    this.metadataJson = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SectionsCompanion.insert({
@@ -3152,6 +3332,9 @@ class SectionsCompanion extends UpdateCompanion<SectionRow> {
     required String materialId,
     this.width = const Value.absent(),
     this.depth = const Value.absent(),
+    this.sectionSource = const Value.absent(),
+    this.shapeType = const Value.absent(),
+    this.metadataJson = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        projectId = Value(projectId),
@@ -3166,6 +3349,9 @@ class SectionsCompanion extends UpdateCompanion<SectionRow> {
     Expression<String>? materialId,
     Expression<double>? width,
     Expression<double>? depth,
+    Expression<String>? sectionSource,
+    Expression<String>? shapeType,
+    Expression<String>? metadataJson,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3176,6 +3362,9 @@ class SectionsCompanion extends UpdateCompanion<SectionRow> {
       if (materialId != null) 'material_id': materialId,
       if (width != null) 'width': width,
       if (depth != null) 'depth': depth,
+      if (sectionSource != null) 'section_source': sectionSource,
+      if (shapeType != null) 'shape_type': shapeType,
+      if (metadataJson != null) 'metadata_json': metadataJson,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3188,6 +3377,9 @@ class SectionsCompanion extends UpdateCompanion<SectionRow> {
     Value<String>? materialId,
     Value<double?>? width,
     Value<double?>? depth,
+    Value<String>? sectionSource,
+    Value<String>? shapeType,
+    Value<String?>? metadataJson,
     Value<int>? rowid,
   }) {
     return SectionsCompanion(
@@ -3198,6 +3390,9 @@ class SectionsCompanion extends UpdateCompanion<SectionRow> {
       materialId: materialId ?? this.materialId,
       width: width ?? this.width,
       depth: depth ?? this.depth,
+      sectionSource: sectionSource ?? this.sectionSource,
+      shapeType: shapeType ?? this.shapeType,
+      metadataJson: metadataJson ?? this.metadataJson,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3226,6 +3421,15 @@ class SectionsCompanion extends UpdateCompanion<SectionRow> {
     if (depth.present) {
       map['depth'] = Variable<double>(depth.value);
     }
+    if (sectionSource.present) {
+      map['section_source'] = Variable<String>(sectionSource.value);
+    }
+    if (shapeType.present) {
+      map['shape_type'] = Variable<String>(shapeType.value);
+    }
+    if (metadataJson.present) {
+      map['metadata_json'] = Variable<String>(metadataJson.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3242,6 +3446,9 @@ class SectionsCompanion extends UpdateCompanion<SectionRow> {
           ..write('materialId: $materialId, ')
           ..write('width: $width, ')
           ..write('depth: $depth, ')
+          ..write('sectionSource: $sectionSource, ')
+          ..write('shapeType: $shapeType, ')
+          ..write('metadataJson: $metadataJson, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4636,6 +4843,7 @@ typedef $$ElementsTableCreateCompanionBuilder =
       Value<double?> width,
       Value<double?> height,
       Value<double?> thickness,
+      Value<double?> betaAngle,
       Value<int> rowid,
     });
 typedef $$ElementsTableUpdateCompanionBuilder =
@@ -4653,6 +4861,7 @@ typedef $$ElementsTableUpdateCompanionBuilder =
       Value<double?> width,
       Value<double?> height,
       Value<double?> thickness,
+      Value<double?> betaAngle,
       Value<int> rowid,
     });
 
@@ -4727,6 +4936,11 @@ class $$ElementsTableFilterComposer
 
   ColumnFilters<double> get thickness => $composableBuilder(
     column: $table.thickness,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get betaAngle => $composableBuilder(
+    column: $table.betaAngle,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -4804,6 +5018,11 @@ class $$ElementsTableOrderingComposer
     column: $table.thickness,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<double> get betaAngle => $composableBuilder(
+    column: $table.betaAngle,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ElementsTableAnnotationComposer
@@ -4855,6 +5074,9 @@ class $$ElementsTableAnnotationComposer
 
   GeneratedColumn<double> get thickness =>
       $composableBuilder(column: $table.thickness, builder: (column) => column);
+
+  GeneratedColumn<double> get betaAngle =>
+      $composableBuilder(column: $table.betaAngle, builder: (column) => column);
 }
 
 class $$ElementsTableTableManager
@@ -4901,6 +5123,7 @@ class $$ElementsTableTableManager
                 Value<double?> width = const Value.absent(),
                 Value<double?> height = const Value.absent(),
                 Value<double?> thickness = const Value.absent(),
+                Value<double?> betaAngle = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ElementsCompanion(
                 id: id,
@@ -4916,6 +5139,7 @@ class $$ElementsTableTableManager
                 width: width,
                 height: height,
                 thickness: thickness,
+                betaAngle: betaAngle,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -4933,6 +5157,7 @@ class $$ElementsTableTableManager
                 Value<double?> width = const Value.absent(),
                 Value<double?> height = const Value.absent(),
                 Value<double?> thickness = const Value.absent(),
+                Value<double?> betaAngle = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ElementsCompanion.insert(
                 id: id,
@@ -4948,6 +5173,7 @@ class $$ElementsTableTableManager
                 width: width,
                 height: height,
                 thickness: thickness,
+                betaAngle: betaAngle,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -5181,6 +5407,9 @@ typedef $$SectionsTableCreateCompanionBuilder =
       required String materialId,
       Value<double?> width,
       Value<double?> depth,
+      Value<String> sectionSource,
+      Value<String> shapeType,
+      Value<String?> metadataJson,
       Value<int> rowid,
     });
 typedef $$SectionsTableUpdateCompanionBuilder =
@@ -5192,6 +5421,9 @@ typedef $$SectionsTableUpdateCompanionBuilder =
       Value<String> materialId,
       Value<double?> width,
       Value<double?> depth,
+      Value<String> sectionSource,
+      Value<String> shapeType,
+      Value<String?> metadataJson,
       Value<int> rowid,
     });
 
@@ -5236,6 +5468,21 @@ class $$SectionsTableFilterComposer
 
   ColumnFilters<double> get depth => $composableBuilder(
     column: $table.depth,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sectionSource => $composableBuilder(
+    column: $table.sectionSource,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get shapeType => $composableBuilder(
+    column: $table.shapeType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get metadataJson => $composableBuilder(
+    column: $table.metadataJson,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -5283,6 +5530,21 @@ class $$SectionsTableOrderingComposer
     column: $table.depth,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get sectionSource => $composableBuilder(
+    column: $table.sectionSource,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get shapeType => $composableBuilder(
+    column: $table.shapeType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get metadataJson => $composableBuilder(
+    column: $table.metadataJson,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SectionsTableAnnotationComposer
@@ -5316,6 +5578,21 @@ class $$SectionsTableAnnotationComposer
 
   GeneratedColumn<double> get depth =>
       $composableBuilder(column: $table.depth, builder: (column) => column);
+
+  GeneratedColumn<String> get sectionSource => $composableBuilder(
+    column: $table.sectionSource,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get shapeType => $composableBuilder(
+    column: $table.shapeType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get metadataJson => $composableBuilder(
+    column: $table.metadataJson,
+    builder: (column) => column,
+  );
 }
 
 class $$SectionsTableTableManager
@@ -5356,6 +5633,9 @@ class $$SectionsTableTableManager
                 Value<String> materialId = const Value.absent(),
                 Value<double?> width = const Value.absent(),
                 Value<double?> depth = const Value.absent(),
+                Value<String> sectionSource = const Value.absent(),
+                Value<String> shapeType = const Value.absent(),
+                Value<String?> metadataJson = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SectionsCompanion(
                 id: id,
@@ -5365,6 +5645,9 @@ class $$SectionsTableTableManager
                 materialId: materialId,
                 width: width,
                 depth: depth,
+                sectionSource: sectionSource,
+                shapeType: shapeType,
+                metadataJson: metadataJson,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5376,6 +5659,9 @@ class $$SectionsTableTableManager
                 required String materialId,
                 Value<double?> width = const Value.absent(),
                 Value<double?> depth = const Value.absent(),
+                Value<String> sectionSource = const Value.absent(),
+                Value<String> shapeType = const Value.absent(),
+                Value<String?> metadataJson = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SectionsCompanion.insert(
                 id: id,
@@ -5385,6 +5671,9 @@ class $$SectionsTableTableManager
                 materialId: materialId,
                 width: width,
                 depth: depth,
+                sectionSource: sectionSource,
+                shapeType: shapeType,
+                metadataJson: metadataJson,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

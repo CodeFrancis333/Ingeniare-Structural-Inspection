@@ -1,6 +1,8 @@
 import '../../../core/undo/undo_command.dart';
 import '../../elements/data/element_repository.dart';
 import '../../elements/domain/element.dart';
+import '../../grids/data/grid_repository.dart';
+import '../../grids/domain/grid_line.dart';
 import '../../inspections/data/inspection_repository.dart';
 import '../../inspections/domain/inspection.dart';
 import '../../nodes/data/node_repository.dart';
@@ -8,6 +10,20 @@ import '../../nodes/domain/node.dart';
 
 class AddNodeCommand implements UndoCommand {
   AddNodeCommand(this.repo, this.projectId, this.node);
+
+  final NodeRepository repo;
+  final String projectId;
+  final Node node;
+
+  @override
+  Future<void> execute() => repo.create(node, projectId);
+
+  @override
+  Future<void> undo() => repo.delete(node.id, projectId);
+}
+
+class DuplicateNodeCommand implements UndoCommand {
+  DuplicateNodeCommand(this.repo, this.projectId, this.node);
 
   final NodeRepository repo;
   final String projectId;
@@ -51,7 +67,12 @@ class DeleteNodeCommand implements UndoCommand {
   final List<Element> connectedElements;
 
   @override
-  Future<void> execute() => nodeRepo.delete(node.id, projectId);
+  Future<void> execute() async {
+    for (final element in connectedElements) {
+      await elementRepo.delete(element.id, projectId);
+    }
+    await nodeRepo.delete(node.id, projectId);
+  }
 
   @override
   Future<void> undo() async {
@@ -60,6 +81,20 @@ class DeleteNodeCommand implements UndoCommand {
       await elementRepo.create(element, projectId);
     }
   }
+}
+
+class AddGridLineCommand implements UndoCommand {
+  AddGridLineCommand(this.repo, this.projectId, this.line);
+
+  final GridRepository repo;
+  final String projectId;
+  final GridLine line;
+
+  @override
+  Future<void> execute() => repo.create(line, projectId);
+
+  @override
+  Future<void> undo() => repo.delete(line.id, projectId);
 }
 
 class AddElementCommand implements UndoCommand {

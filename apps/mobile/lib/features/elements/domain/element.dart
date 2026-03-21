@@ -1,6 +1,6 @@
 const Object _elementNoChange = Object();
 
-enum ElementType { beam, column, wall }
+enum ElementType { beam, column, wall, brace, footing }
 
 class Element {
   final String id;
@@ -15,6 +15,7 @@ class Element {
   final double? width;
   final double? height;
   final double? thickness;
+  final double? betaAngle;
 
   const Element({
     required this.id,
@@ -29,6 +30,7 @@ class Element {
     required this.width,
     required this.height,
     required this.thickness,
+    required this.betaAngle,
   });
 
   Element copyWith({
@@ -39,6 +41,7 @@ class Element {
     Object? width = _elementNoChange,
     Object? height = _elementNoChange,
     Object? thickness = _elementNoChange,
+    Object? betaAngle = _elementNoChange,
   }) {
     return Element(
       id: id,
@@ -53,6 +56,7 @@ class Element {
       width: identical(width, _elementNoChange) ? this.width : width as double?,
       height: identical(height, _elementNoChange) ? this.height : height as double?,
       thickness: identical(thickness, _elementNoChange) ? this.thickness : thickness as double?,
+      betaAngle: identical(betaAngle, _elementNoChange) ? this.betaAngle : betaAngle as double?,
     );
   }
 
@@ -70,6 +74,7 @@ class Element {
       'width': width,
       'height': height,
       'thickness': thickness,
+      'beta_angle': betaAngle,
     };
   }
 }

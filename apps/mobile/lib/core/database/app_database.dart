@@ -74,6 +74,7 @@ class Elements extends Table {
   RealColumn get width => real().nullable()();
   RealColumn get height => real().nullable()();
   RealColumn get thickness => real().nullable()();
+  RealColumn get betaAngle => real().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
@@ -100,6 +101,9 @@ class Sections extends Table {
   TextColumn get materialId => text()();
   RealColumn get width => real().nullable()();
   RealColumn get depth => real().nullable()();
+  TextColumn get sectionSource => text().withDefault(const Constant('user_defined'))();
+  TextColumn get shapeType => text().withDefault(const Constant('rectangular'))();
+  TextColumn get metadataJson => text().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
@@ -124,7 +128,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(openConnection());
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -159,6 +163,14 @@ class AppDatabase extends _$AppDatabase {
             await m.addColumn(elements, elements.width);
             await m.addColumn(elements, elements.height);
             await m.addColumn(elements, elements.thickness);
+          }
+          if (from < 8) {
+            await m.addColumn(elements, elements.betaAngle);
+          }
+          if (from < 9) {
+            await m.addColumn(sections, sections.sectionSource);
+            await m.addColumn(sections, sections.shapeType);
+            await m.addColumn(sections, sections.metadataJson);
           }
         },
       );
